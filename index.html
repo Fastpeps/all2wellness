@@ -314,6 +314,19 @@ html,body{height:100%;height:100dvh}
 .actions button{flex:1;min-width:0;padding:10px 8px}
 .actions button:disabled{opacity:.38;filter:none}
 .actions .ph{visibility:hidden}
+.actions .act{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font:800 14px/1 var(--body);letter-spacing:.01em}
+.actions .act .bi{width:18px;height:18px;flex:none;fill:currentColor}
+.actions .act .pts{font:800 11px/1 var(--body);padding:4px 7px;border-radius:999px;background:rgba(0,0,0,.22);letter-spacing:0}
+.actions .act:disabled{background:rgba(255,255,255,.04);border:1.5px solid rgba(243,220,154,.28);color:rgba(243,220,154,.55);box-shadow:none;opacity:1}
+.actions .act:disabled .pts{background:rgba(243,220,154,.12)}
+.actions .act.ph{visibility:hidden}
+/* upright: the buttons sit on the right of my name line, so the cards and table get that space */
+.mebar .me{min-width:0;flex:0 1 auto;display:flex;align-items:center;gap:8px}
+.mebar .me>span:not(.avwrap){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mebar>.actions{flex:1 0 auto;max-width:72%;margin-left:auto;padding-bottom:0;justify-content:flex-end}
+.mebar>.actions{flex:0 1 auto;gap:6px}
+.mebar>.actions .act{flex:0 0 auto;height:40px;min-height:0;padding:0 13px 0 11px;white-space:nowrap}
+@media (max-width:380px){.mebar>.actions .act{padding:0 10px 0 9px;font-size:13px}.mebar>.actions .act.dis span{display:none}.mebar>.actions .act.dis{padding:0 12px}}
 #table .status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status{min-height:18px}
 .banner{top:27%;font-size:21px;padding:8px 18px}.banner.big{font-size:40px}
@@ -337,9 +350,10 @@ html,body{height:100%;height:100dvh}
   #app{max-width:none}
   .screen{max-width:560px;margin:0 auto;width:100%}
   #table{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;position:relative;gap:4px;padding:4px 0}
-  .topbar{position:absolute;top:4px;right:-4px;z-index:6;gap:0;flex-direction:column}
-  .topbar .title{display:none}
-  .mid{margin-right:42px;padding:6px 8px}
+  .topbar{position:absolute;top:8px;right:8px;z-index:6;gap:0}
+  .topbar .title,.topbar .icon:not(.mn){display:none}
+  .topbar .mn{width:36px;height:36px;min-height:0;opacity:.75;background:rgba(0,0,0,.25);border-radius:50%}
+  .mid{padding:6px 8px}
   .mid.g1{grid-template-areas:"t" "p" "m"}
   .mid.g2{grid-template-areas:"a p b" "m m m"}
   .mid.g3{grid-template-areas:"l t r" "l p r" "m m m"}
@@ -348,13 +362,16 @@ html,body{height:100%;height:100dvh}
   .z-l,.z-r{align-items:flex-start}.z-r .opp{flex-direction:row;text-align:left}.z-r .who{align-items:flex-start}.z-r .zm{justify-content:flex-start}
   .piles{flex-direction:row;gap:10px;align-self:center;justify-self:center}
   .piles .c,.mid.g3 .piles .c,.mid.g4 .piles .c{width:46px;height:64px}
-  .bottom{display:grid;grid-template-columns:auto minmax(0,1fr) 124px;grid-template-areas:"me st act" "me hand act";align-items:end;column-gap:10px;row-gap:0}
+  .bottom{display:grid;grid-template-columns:auto minmax(0,1fr) 138px;grid-template-areas:"me st act" "me hand act";align-items:end;column-gap:10px;row-gap:0}
   .bottom .status{grid-area:st}
   .mebar{grid-area:me;flex-direction:column;align-items:flex-start;gap:4px;align-self:center}
   .mebar .me{flex-direction:column;gap:2px;align-items:center;flex:none}
   .mebar .me>span:not(.avwrap){font-size:12px;max-width:84px;text-align:center;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hand{grid-area:hand}
-  .actions{grid-area:act;flex-direction:column;align-self:center}
+  .actions{grid-area:act;flex-direction:column;align-self:end;padding-bottom:10px}
+  .actions .act{flex:none;width:100%;height:42px;min-height:0;padding:0 8px;gap:5px;font-size:13px;white-space:nowrap}
+  .actions .act .bi{display:none}
+  .actions .act .pts{padding:3px 5px;font-size:10px}
   .opp .avatar{width:40px;height:40px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -1072,11 +1089,11 @@ function tableHTML(){
   const handsHTML=`<div class="hands">${handRow(r1,g1,0,1)}${two?handRow(r2,g2,g1.length,2):''}</div>`;
   let actions='';
   if(playing){
-    if(canAct)actions=`<button data-act="lay" ${layOK?'':'disabled'}>Lay down${use.length?' '+(I.opened?total:total+'/'+V.settings.open):''}</button>
-      ${mustPlay?'<button class="ghost" data-act="putback">Put it back</button>':`<button data-act="discard" ${ui.sel.size===1?'':'disabled'}>Discard</button>`}`;
+    if(canAct)actions=`<button class="act lay" data-act="lay" ${layOK?'':'disabled'}><svg class="bi" viewBox="0 0 24 24"><rect x="3" y="6" width="9" height="13" rx="2" transform="rotate(-10 7.5 12.5)"/><rect x="11" y="5" width="9" height="13" rx="2" transform="rotate(8 15.5 11.5)"/></svg><span>Lay down</span>${use.length?'<b class="pts">'+(I.opened?total:total+'/'+V.settings.open)+'</b>':''}</button>
+      ${mustPlay?'<button class="act ghost" data-act="putback"><svg class="bi" viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 010 10h-2" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Put back</span></button>':`<button class="act dis" data-act="discard" ${ui.sel.size===1?'':'disabled'}><svg class="bi" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M12 2v6m-3-3 3 3 3-3" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Discard</span></button>`}`;
   }
   // the buttons' space is always kept, so the table never changes size when they appear
-  if(!actions)actions='<button class="ph" disabled tabindex="-1" aria-hidden="true">Lay down</button><button class="ph" disabled tabindex="-1" aria-hidden="true">Discard</button>';
+  if(!actions)actions='<button class="act ph" disabled tabindex="-1" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><rect x="3" y="6" width="9" height="13" rx="2" transform="rotate(-10 7.5 12.5)"/><rect x="11" y="5" width="9" height="13" rx="2" transform="rotate(8 15.5 11.5)"/></svg><span>Lay down</span></button><button class="act ph" disabled tabindex="-1" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M12 2v6m-3-3 3 3 3-3" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Discard</span></button>';
   const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches, fs=!!document.fullscreenElement;
   return `<div id="table">
     <div class="topbar"><span class="title">Round ${V.round+1}${V.settings.rounds?'<small>/'+V.settings.rounds+'</small>':''}</span>
@@ -1084,7 +1101,7 @@ function tableHTML(){
       <button class="ghost icon" data-act="mute" aria-label="${Snd.muted?'Sound on':'Mute'}"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/>${Snd.muted?'<path d="M16 9l5 6m0-6l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>':'<path d="M16 8.5a5 5 0 010 7M18.5 6a8.500 8.500 0 010 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'}</svg></button>
       <button class="ghost icon" data-act="sheet" data-s="scores" aria-label="Scores"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 01-10 0zM3.500 5H6v2.500A2.500 2.500 0 013.500 5zm17 0H18v2.500A2.500 2.500 0 0020.500 5zM11 13.500h2V17h3v2.500H8V17h3z"/></svg></button>
       <button class="ghost icon" data-act="sheet" data-s="chat" aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-5 4v-4H5a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg>${ui.unread?`<span class="badge">${ui.unread}</span>`:''}</button>
-      <button class="ghost icon" data-act="sheet" data-s="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><rect x="4" y="5.500" width="16" height="2.600" rx="1.300"/><rect x="4" y="10.700" width="16" height="2.600" rx="1.300"/><rect x="4" y="15.900" width="16" height="2.600" rx="1.300"/></svg></button></div>
+      <button class="ghost icon mn" data-act="sheet" data-s="menu" aria-label="Menu">${isLand()&&ui.unread?`<span class="badge">${ui.unread}</span>`:''}<svg viewBox="0 0 24 24"><rect x="4" y="5.500" width="16" height="2.600" rx="1.300"/><rect x="4" y="10.700" width="16" height="2.600" rx="1.300"/><rect x="4" y="15.900" width="16" height="2.600" rx="1.300"/></svg></button></div>
     <div class="mid ${playing?'playing':''} ${POS.includes('l')?'has-l':''} ${POS.some(x=>x==='t'||x==='a')?'has-t':''}"><div class="seats">${seats}</div>
       <div class="tbl" data-c="${counts}"><div class="zm ft" data-fit="1">${zoneHTML('t')}</div><div class="zm fa" data-fit="1">${zoneHTML('a')}</div><div class="zm fb" data-fit="1">${zoneHTML('b')}</div>
       <div class="piles">
@@ -1094,9 +1111,9 @@ function tableHTML(){
       <div class="zm fm" data-fit="1">${zoneHTML('m')}</div></div></div>
     <div class="bottom">
       <div class="status ${ui.err?'err':''}">${esc(status)}</div>
-      <div class="mebar"><div class="me ${myTurn?'turn':''}" data-seat="${V.me}" data-act="sheet" data-s="me" aria-label="Change your look or mood">${avatarEl(I.avatar,'',V.me)}<span><bdi>${esc(I.name)}</bdi> · <bdi class="sc">${I.score}</bdi>${I.opened?' <span class="down">✓</span>':''}</span>${bubbleHTML(V.me)}</div></div>
+      <div class="mebar"><div class="me ${myTurn?'turn':''}" data-seat="${V.me}" data-act="sheet" data-s="me" aria-label="Change your look or mood">${avatarEl(I.avatar,'',V.me)}<span><bdi>${esc(I.name)}</bdi> · <bdi class="sc">${I.score}</bdi>${I.opened?' <span class="down">✓</span>':''}</span>${bubbleHTML(V.me)}</div>${isLand()?'':`<div class="actions">${actions}</div>`}</div>
       ${handsHTML}
-      <div class="actions">${actions}</div>
+      ${isLand()?`<div class="actions">${actions}</div>`:''}
     </div>
   </div>${V.phase==='roundEnd'&&!ui.sheet?roundEndHTML():V.phase==='over'&&!ui.sheet?overHTML():''}${sheetHTML()}`;
 }
@@ -1186,7 +1203,11 @@ function sheetHTML(){
     <p>iPhone: tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>. Open Hand from your home screen and it fills the whole screen, with no address bar.</p>
     <p>Android: tap the full screen button at the top of the table, or use the browser menu and choose <b>Add to Home screen</b>.</p>
     <p>Turning your phone sideways works too.</p></div>`;
-  if(ui.sheet==='menu')body=`<h2>Menu</h2>
+  if(ui.sheet==='menu')body=`<h2>Menu</h2>${isLand()?`
+    <button class="ghost" data-act="sheet" data-s="scores">Scores</button>
+    <button class="ghost" data-act="sheet" data-s="chat">Chat${ui.unread?' ('+ui.unread+')':''}</button>
+    <button class="ghost" data-act="mute">${Snd.muted?'Sound on':'Mute sound'}</button>
+    ${window.matchMedia('(display-mode: standalone)').matches?'':`<button class="ghost" data-act="full">${document.fullscreenElement?'Exit full screen':'Full screen'}</button>`}`:''}
     <button class="ghost" data-act="sheet" data-s="style">Table, cards and music</button>
     <button class="ghost" data-act="sheet" data-s="rules">How to play</button>
     <button class="ghost" data-act="share">Invite players</button>
