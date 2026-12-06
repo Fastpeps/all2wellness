@@ -422,7 +422,10 @@ button.big{min-height:56px;font-size:18px;border-radius:16px}
 @keyframes dot{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1.15)}}
 
 .hands{display:flex;flex-direction:column;align-items:center;gap:0}
-.hand.r2.empty{height:40px;border:2px dashed rgba(243,220,154,.22);border-radius:12px;margin:-14px auto 2px;transition:height .15s,border-color .15s,background .15s}
+.hand.r2{transition:height .22s cubic-bezier(.25,.8,.3,1)}
+.hand.r2.empty{height:40px;border:2px dashed rgba(243,220,154,.22);border-radius:12px;margin:-14px auto 2px;transition:height .22s cubic-bezier(.25,.8,.3,1),border-color .15s,background .15s}
+.hand.r2.empty.open{height:var(--full)}
+.hand.r2.empty.open .slot{top:20px;height:calc(var(--cw)*1.42);width:var(--cw)}
 .hands.dragging .hand.r2.empty{border-color:rgba(243,220,154,.45)}
 .hand.r2.empty.over{border-color:var(--brass2);background:rgba(243,220,154,.12)}
 .hand.r2.empty .slot{top:4px;height:28px;width:calc(var(--cw)*.75)}.hand.r2.empty .ins{top:-12px}
@@ -930,6 +933,7 @@ function render(){
   const keep=document.activeElement&&document.activeElement.id, val=keep&&document.activeElement.value;
   const sc=$('.sheet .scroll'), st=sc?sc.scrollTop:0;
   const was=new Map(); document.querySelectorAll('.hand .c[data-id]').forEach(e=>{if(e.style.visibility!=='hidden')was.set(e.dataset.id,e.getBoundingClientRect())});
+  const oldR2=$('.hand.r2'), r2h=oldR2?oldR2.offsetHeight:null;
   const oldEls=new Map(); document.querySelectorAll('.hand .c[data-id]').forEach(e=>oldEls.set(e.dataset.id,e));
   const sx=$('#strip'); if(sx)ui.stripX=sx.scrollLeft;
   app.innerHTML=!V?homeHTML():V.phase==='lobby'?lobbyHTML():tableHTML();
@@ -941,6 +945,7 @@ function render(){
   document.querySelectorAll('.hand .c[data-id]').forEach(n=>{const o=oldEls.get(n.dataset.id); if(!o||o===n||o.innerHTML!==n.innerHTML||o.style.visibility==='hidden')return;
     o.className=n.className; o.setAttribute('style',n.getAttribute('style')||''); [...n.attributes].forEach(at=>{if(at.name!=='class'&&at.name!=='style')o.setAttribute(at.name,at.value)}); o.getAnimations().forEach(an=>an.cancel()); n.replaceWith(o)});
   fitZones();
+  const nR2=$('.hand.r2'); if(nR2&&r2h!=null){const nh=nR2.offsetHeight; if(Math.abs(nh-r2h)>2){nR2.style.transition='none'; nR2.style.height=r2h+'px'; nR2.offsetHeight; nR2.style.transition=''; nR2.style.height=nh+'px'; setTimeout(()=>{if(nR2.isConnected&&!nR2.classList.contains('empty'))return; if(nR2.isConnected)nR2.style.height=''},260)}}
   if(keep){const el=document.getElementById(keep); if(el){el.focus(); if(val!=null){el.value=val; try{el.setSelectionRange(val.length,val.length)}catch(e){}}}}
   const ms=$('.msgs'); if(ms)ms.scrollTop=ms.scrollHeight;
   if(!ui.dealing&&was.size&&document.body.animate)document.querySelectorAll('.hand .c[data-id]').forEach(e=>{
@@ -1051,7 +1056,7 @@ function tableHTML(){
   const counts=V.melds.map(m=>m.owner+':'+m.cards.length).join(',');
   // my hand: one row, or two in an upright phone if I drag cards up into the second row
   const handRow=(rc,gs,off,row)=>{const G=handGeom(Math.max(1,rc.length)), cn=rc.length;
-    if(!cn)return `<div class="hand r${row} empty" data-row="${row}" data-step="${(G.cw*.64).toFixed(1)}" style="--cw:${G.cw}px;width:${Math.min(innerWidth,520)-26}px"></div>`;
+    if(!cn)return `<div class="hand r${row} empty" data-row="${row}" data-step="${(G.cw*.64).toFixed(1)}" style="--cw:${G.cw}px;--full:${G.ch+48}px;width:${Math.min(innerWidth,520)-26}px"></div>`;
     return `<div class="hand r${row} ${G.step<G.cw*.56?'tight':''}" data-row="${row}" style="--cw:${G.cw}px;width:${G.W.toFixed(1)}px;height:${G.ch+48}px" data-step="${G.step}">`+rc.map((c,x)=>{const t=x-(cn-1)/2; return cardHTML(c,(ui.sel.has(c.id)?'sel ':'')+(ui.newIds.has(c.id)||ui.dealing?'new ':'')+(ui.dealing?'dl ':'')+(mustPlay&&c.id===V.took?'took ':'')+(tag.has(c.id)?'f'+tag.get(c.id):''),
       `data-act="card" data-id="${c.id}" style="left:${(x*G.step).toFixed(1)}px;--r:${(t*.7).toFixed(1)}deg;--y:${(t*t*.12).toFixed(1)}px;${ui.dealing?`animation-delay:${x*45}ms`:''}"`)}).join('')
     +gs.map((g,k)=>{const gi=k+off; return `<button class="grp f${gi%4} ${ui.skip.has(g.key)?'off':''}" data-act="grp" data-k="${g.key}" style="left:${(g.from*G.step).toFixed(1)}px;width:${((g.to-g.from)*G.step+G.cw).toFixed(1)}px;top:${G.ch+24}px" aria-label="${g.type} worth ${g.points}, tap to ${ui.skip.has(g.key)?'include':'leave out'}">${g.points}</button>`}).join('')+'</div>'};
@@ -1330,7 +1335,8 @@ document.addEventListener('pointermove',e=>{
   // which row the finger is over (nearest one)
   let row=null; if(overHand){row=drag.rows.find(x=>fy>=x.r.top&&fy<=x.r.bottom); if(!row){let bd=1e9; drag.rows.forEach(x=>{const dd=Math.min(Math.abs(fy-x.r.top),Math.abs(fy-x.r.bottom)); if(dd<bd){bd=dd;row=x}})}}
   drag.row=row; let idx=0;
-  drag.rows.forEach(x=>{x.h.classList.toggle('over',x===row); if(x!==row){x.cs.forEach((c,k)=>c.style.left=(k*x.step)+'px')}});
+  drag.rows.forEach(x=>{if(x.h.classList.contains('empty')){const op=x===row; if(op!==x.h.classList.contains('open')){x.h.classList.toggle('open',op); clearTimeout(drag.ft); drag.ft=setTimeout(()=>{if(!drag)return; fitCards(); drag.rows.forEach(y=>y.r=y.h.getBoundingClientRect()); drag.top=Math.min(...drag.rows.map(y=>y.r.top))},240)}}
+    x.h.classList.toggle('over',x===row); if(x!==row){x.cs.forEach((c,k)=>c.style.left=(k*x.step)+'px')}});
   const cw=drag.cw, ch=drag.ch, tilt=(drag.tilt||0).toFixed(1);
   if(row){
     // the row squeezes to make a real gap where the card will go, without spilling off the screen
