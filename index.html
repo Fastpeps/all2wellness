@@ -1335,7 +1335,7 @@ document.addEventListener('pointermove',e=>{
   // which row the finger is over (nearest one)
   let row=null; if(overHand){row=drag.rows.find(x=>fy>=x.r.top&&fy<=x.r.bottom); if(!row){let bd=1e9; drag.rows.forEach(x=>{const dd=Math.min(Math.abs(fy-x.r.top),Math.abs(fy-x.r.bottom)); if(dd<bd){bd=dd;row=x}})}}
   drag.row=row; let idx=0;
-  drag.rows.forEach(x=>{if(x.h.classList.contains('empty')){const op=x===row; if(op!==x.h.classList.contains('open')){x.h.classList.toggle('open',op); clearTimeout(drag.ft); drag.ft=setTimeout(()=>{if(!drag)return; fitCards(); drag.rows.forEach(y=>y.r=y.h.getBoundingClientRect()); drag.top=Math.min(...drag.rows.map(y=>y.r.top))},240)}}
+  drag.rows.forEach(x=>{if(x.h.classList.contains('empty')){const op=x===row; if(op!==x.h.classList.contains('open')){x.h.classList.toggle('open',op); clearTimeout(drag.ft); const me=drag; drag.ft=setTimeout(()=>{if(drag!==me||!me.rows)return; fitCards(); drag.rows.forEach(y=>y.r=y.h.getBoundingClientRect()); drag.top=Math.min(...drag.rows.map(y=>y.r.top))},240)}}
     x.h.classList.toggle('over',x===row); if(x!==row){x.cs.forEach((c,k)=>c.style.left=(k*x.step)+'px')}});
   const cw=drag.cw, ch=drag.ch, tilt=(drag.tilt||0).toFixed(1);
   if(row){
@@ -1372,7 +1372,7 @@ document.addEventListener('pointermove',e=>{
   g.style.left=(fx-cw/2)+'px'; g.style.top=gy+'px';
 });
 function endDrag(e,cancel){
-  if(!drag||e.pointerId!==drag.p)return; const d=drag; drag=null; if(!d.on)return;
+  if(!drag||e.pointerId!==drag.p)return; const d=drag; drag=null; clearTimeout(d.ft); if(!d.on)return;
   ui.drag=false; noClickUntil=Date.now()+350;
   document.querySelectorAll('.droppable').forEach(x=>x.classList.remove('droppable'));
   const hs=$('.hands'); if(hs)hs.classList.remove('dragging');
