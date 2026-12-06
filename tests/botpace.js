@@ -8,7 +8,7 @@ const { chromium, devices } = require('playwright');
   await p.click('[data-act=start]'); await p.waitForTimeout(2500);
   await p.waitForFunction(() => V.turn === V.me && !V.drew, null, { timeout: 30000 });
   await p.click('.pile[data-act="draw"]'); await p.waitForFunction(() => V.drew);
-  await p.locator('.hand .c').last().click({ position: { x: 30, y: 30 } }); await p.click('button[data-act="discard"]');
+  await p.locator('.hand .c').last().click({ position: { x: 30, y: 30 } }); await p.click('button[data-act="discard"]'); await p.waitForFunction(() => V.turn !== V.me, null, { timeout: 10000 });
   const t0 = Date.now(); const log = []; let last = '';
   while (Date.now() - t0 < 20000) {
     const s = await p.evaluate(() => V.turn + '|' + V.last);

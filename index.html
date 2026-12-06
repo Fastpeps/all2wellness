@@ -738,7 +738,7 @@ function accept(j){
   const old=V, first=!old||old.code!==j.code;
   V=j; LS.set('hand-code',j.code);
   const myHand=(j.players[j.me]||{}).hand||[];
-  if(first){ui.order=[];ui.skip=new Set();ui.row2=new Set();sortHand('suit');
+  if(first){ui.order=[];ui.skip=new Set();ui.row2=new Set();sortHand('suit');splitRows();
     // reopening the same game in the same round: put my cards back exactly how I had arranged them
     const sv=LS.get('hand-arr',null); if(sv&&sv.code===j.code&&sv.round===j.round&&Array.isArray(sv.order)){const have=new Set(myHand.map(c=>c.id)); ui.order=sv.order.filter(id=>have.has(id)); ui.row2=new Set((sv.row2||[]).filter(id=>have.has(id))); ui.skip=new Set(sv.skip||[])}
    ui.seenChat=Math.max(0,...j.chat.map(m=>m.id));ui.seenFx=Math.max(0,...j.fx.map(f=>f.id));ui.sel.clear();ui.staged=[]}
@@ -781,7 +781,7 @@ function accept(j){
     if(j.phase==='play'&&old.phase!=='play'){ui.lastSaid=new Set(); Snd.play('deal'); ui.dealing=true; banner(j.settings.rounds&&j.round+1===j.settings.rounds?(ARABIC?'آخر جولة!':'Last round!'):'Round '+(j.round+1)); if(j.turn===j.me)setTimeout(()=>{Snd.play('turn');banner('Your turn')},1600)}
     if(j.round!==old.round||j.phase!==old.phase){ui.sel.clear();ui.staged=[]}
     // a fresh hand (new round, or I missed the moment it started): sort it by suit, aces high
-    if(j.phase==='play'&&(old.phase!=='play'||j.round!==old.round||ui.newIds.size>=10)){ui.order=[];ui.row2=new Set();sortHand('suit')}
+    if(j.phase==='play'&&(old.phase!=='play'||j.round!==old.round||ui.newIds.size>=10)){ui.order=[];ui.row2=new Set();sortHand('suit');splitRows()}
   }
   // drop selections for cards I no longer hold
   const have=new Set(myHand.map(c=>c.id));
@@ -926,6 +926,12 @@ function sortHand(by){
   if(!V||!V.players[V.me])return;
   const hi=c=>c.r===1?14:c.r, key=by==='suit'?c=>(c.r===0?900:c.s*20+hi(c)):c=>(c.r===0?900:hi(c)*5+c.s);   // aces sort high
   ui.order=V.players[V.me].hand.slice().sort((a,b)=>key(a)-key(b)).map(c=>c.id);
+}
+function splitRows(){   // fresh deal: split the hand across both rows at the suit break nearest the middle
+  if(!V||!V.players[V.me])return; const h=V.players[V.me].hand, by=new Map(h.map(c=>[c.id,c])), o=ui.order, n=o.length; let best=Math.ceil(n/2), bd=99;
+  for(let i=1;i<n;i++){const a=by.get(o[i-1]),b=by.get(o[i]); if(a&&b&&(a.r===0)===(b.r===0)&&a.s===b.s)continue; const d=Math.abs(i-n/2); if(d<bd){bd=d;best=i}}
+  if(bd>n/4)best=Math.ceil(n/2);
+  ui.row2=new Set(o.slice(best));
 }
 
 /* ---------- screens ---------- */
