@@ -1183,7 +1183,7 @@ function sheetHTML(){
     <p><b>Taking a joker:</b> once you are down, if a group on the table has a joker and you hold the exact card it stands for, drag your card onto that group. Your card goes in and the joker comes to your hand. In a set of three with a joker, your card goes on as the fourth; the joker can only be taken once the set has all four.</p>
     <p>Go out by discarding your last card. You score −${V.settings.win}. Players who are down score the cards left in their hand (jokers ${V.settings.joker}). Players who never laid down score ${V.settings.notDown}.</p>
     <p>${V.settings.rounds?`The game lasts ${V.settings.rounds} rounds.`:'The game goes on until you stop.'} Lowest total score wins.</p>
-    <p><b>Hand:</b> go out in the same turn as your first lay down and every score that round is doubled.</p>
+    <p><b>Hand:</b> lay down all your cards at once and go out in the same turn, without playing on any group already on the table. Every score that round is doubled.</p>
     <p>Tap your own picture to change your mood. Tap another player to throw something at them, or ring the bell if they are slow. The crown sits on whoever is winning.</p></div>`;
   return `<div class="scrim" data-act="close"></div><div class="sheet ${opening(ui.sheet)}">${body}<button class="ghost" data-act="close">Close</button></div>`;
 }

@@ -137,7 +137,7 @@ function lay(g, pid, groups) {
   for (const ids of groups) {
     const a = Rules.analyze(ids.map(id => p.hand.find(c => c.id === id)));
     if (!a) fail('One of those groups is not a valid set or run.');
-    total += a.points; made.push({ id: (g.mid = (g.mid || 0) + 1), owner: seat(g, pid), type: a.type, cards: a.order });
+    total += a.points; made.push({ id: (g.mid = (g.mid || 0) + 1), owner: seat(g, pid), type: a.type, cards: a.order, laid: g.round + ':' + g.turnNo });
   }
   if (!p.opened && total < g.settings.open) fail('Your first lay down needs at least ' + g.settings.open + ' points. That is ' + total + '.');
   const gone = new Set(all.map(c => c.id));
@@ -163,6 +163,9 @@ function add(g, pid, meldIndex, ids, side, mid) {
   if (!m) fail('Pick a group on the table.');
   const cards = pick(p, ids);
   if (!cards.length) fail('Pick the cards to add first.');
+  // Playing onto any group that was already on the table (anyone's, or mine from an earlier turn) means this turn
+  // can't be a Hand. Adding to a group I just laid down this same turn is still laying everything at once.
+  if (!(m.owner === g.turn && m.laid === g.round + ':' + g.turnNo)) p.playedOn = g.round + ':' + g.turnNo;
   if (cards.length === 1 && swapJoker(g, p, m, cards[0])) { clearFull(g); return; }
   if (cards.length >= p.hand.length) fail('Keep one card to discard.');
   // A joker goes on the end you chose. Other cards keep the jokers already down where they are when they can.
@@ -220,7 +223,8 @@ function discard(g, pid, id) {
   g.turn = (g.turn + 1) % g.players.length; g.drew = false; g.turnNo++;
 }
 function endRound(g, w) {
-  const hand = w >= 0 && g.players[w].openedTurn === g.turnNo;   // went out in the same turn they first laid down
+  // Hand: went out in the same turn as the first lay down, laying everything at once without playing onto groups already on the table
+  const hand = w >= 0 && g.players[w].openedTurn === g.turnNo && g.players[w].playedOn !== g.round + ':' + g.turnNo;
   const mult = hand ? 2 : 1;
   const row = g.players.map((p, i) => {
     if (w < 0) return 0;
