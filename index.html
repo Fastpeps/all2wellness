@@ -227,7 +227,7 @@ html,body{height:100%;height:100dvh}
 .sheet.full{top:3%;max-height:none}
 #table{gap:4px;padding:4px 0 max(4px,env(safe-area-inset-bottom,0))}
 .topbar .title{font-size:18px}
-.topbar .icon{min-height:38px;min-width:38px;background:none;box-shadow:none;color:var(--brass2)}
+.topbar .icon{min-height:44px;min-width:44px;background:none;box-shadow:none;color:var(--brass2)}
 .mid{display:grid;gap:6px;padding:8px;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);
   border:1px solid rgba(216,178,90,.5);background:radial-gradient(90% 75% at 50% 45%,rgba(255,255,255,.11),rgba(0,0,0,.24));box-shadow:inset 0 0 44px rgba(0,0,0,.5),inset 0 0 0 3px rgba(216,178,90,.14)}
 .mid.g1{grid-template-areas:"t" "p" "m";grid-template-columns:minmax(0,1fr)}
@@ -258,13 +258,13 @@ html,body{height:100%;height:100dvh}
 .res{--mw:30px}
 .opp{display:flex;flex-direction:row;gap:8px;flex:none;align-items:center;text-align:left;max-width:100%;transition:opacity .2s;position:relative}
 .z-b .opp,.z-r .opp{flex-direction:row-reverse;text-align:right}
-.mid.playing .opp:not(.turn){opacity:.72}
+.mid.playing .opp:not(.turn){opacity:.86}
 .opp .avatar{width:44px;height:44px}
 .opp.turn .avatar{box-shadow:0 0 0 3px var(--brass2),0 0 22px 6px rgba(243,220,154,.8);animation:pulse 1.2s infinite}
 .who{display:flex;flex-direction:column;min-width:0;gap:1px}
 .z-b .who,.z-r .who{align-items:flex-end}
 .opp .nm{font-size:13px}
-.opp .meta{font-size:12px;color:var(--muted)}
+.opp .meta{font-size:12px;color:var(--brass2);font-weight:800}
 .down{color:var(--brass2);font-weight:700}
 .playing-lbl{font:700 10px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);background:var(--brass2);border-radius:6px;padding:1px 6px}
 .opp .bubble{top:54px;left:0;transform:none;animation:pop2 .2s}
@@ -319,7 +319,7 @@ html,body{height:100%;height:100dvh}
 .seats{display:flex;justify-content:space-around;align-items:flex-start;gap:2px;padding-top:6px;flex:none}
 @media (max-height:700px) and (orientation:portrait){.seats .avatar{width:38px!important;height:38px!important}.hand .c{top:14px}}
 .seats .opp{flex-direction:column;align-items:center;text-align:center;gap:1px;padding:0;min-height:0;background:none;box-shadow:none;max-width:25%}
-.seats .who{align-items:center}.seats .opp .nm{font-size:12px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.seats .opp .meta{font-size:11px}
+.seats .who{align-items:center;margin-top:7px}.seats .opp .nm{font-size:12px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.seats .opp .meta{font-size:12px}
 .seats .opp .bubble{top:48px;left:50%;right:auto;transform:translateX(-50%)}
 .tbl{flex:1;min-height:0;display:grid;gap:8px;overflow:hidden;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"t t t" "a p b" "m m m"}
 .tbl .ft{grid-area:t;align-content:flex-end}.tbl .fm{grid-area:m;align-content:flex-start}.tbl .fa{grid-area:a;justify-content:flex-end}.tbl .fb{grid-area:b;justify-content:flex-start}.tbl .piles{grid-area:p;flex-direction:row}
@@ -348,7 +348,8 @@ html,body{height:100%;height:100dvh}
   .bottom{display:grid;grid-template-columns:auto minmax(0,1fr) 124px;grid-template-areas:"me st act" "me hand act";align-items:end;column-gap:10px;row-gap:0}
   .bottom .status{grid-area:st}
   .mebar{grid-area:me;flex-direction:column;align-items:flex-start;gap:4px;align-self:center}
-  .mebar .me>span:not(.avwrap){display:none}
+  .mebar .me{flex-direction:column;gap:2px;align-items:center;flex:none}
+  .mebar .me>span:not(.avwrap){font-size:12px;max-width:84px;text-align:center;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .hand{grid-area:hand}
   .actions{grid-area:act;flex-direction:column;align-self:center}
   .opp .avatar{width:40px;height:40px}
@@ -985,7 +986,7 @@ function handGroups(cards){
 const isLand=()=>matchMedia('(orientation:landscape) and (max-height:560px)').matches;
 function handGeom(n){
   const land=isLand();
-  const W=land?Math.max(260,innerWidth-250):Math.min(innerWidth,520)-26;
+  const W=land?Math.max(260,innerWidth-250):Math.min(innerWidth,520)-20;
   const cw=Math.round(land?Math.min(72,innerHeight*.17):Math.max(52,Math.min(76,W*.18)));
   const step=n>1?Math.min(cw*(land?.8:.64),(W-cw)/(n-1)):0;
   return {cw,ch:Math.round(cw*1.42),step,W:(n-1)*step+cw};
@@ -1003,7 +1004,7 @@ function tableHTML(){
   const short=s=>esc(String(s).replace(/^Bot /,''));
   // Opponents sit in one row along the top. Each player's groups stay together (marked with a tiny picture) and are packed wherever fits best.
   const seats=order.map((i,k)=>{const p=P[i], turn=playing&&V.turn===i; return `<button class="opp ${turn?'turn':''}" data-pos="${POS[k]}" data-seat="${i}" data-act="target" data-i="${i}" aria-label="${esc(p.name)}, ${p.count} cards, ${p.score} points">
-      ${avatarEl(p.avatar,'',i,p.count)}<span class="who"><span class="nm">${short(p.name)} <span class="meta">${p.score}${p.opened?' <span class="down">✓</span>':''}</span></span></span>${bubbleHTML(i)}</button>`}).join('');
+      ${avatarEl(p.avatar,'',i,p.count)}<span class="who"><span class="nm"><bdi>${short(p.name)}</bdi> <span class="meta"><bdi>${p.score}</bdi>${p.opened?' <span class="down">✓</span>':''}</span></span></span>${bubbleHTML(i)}</button>`}).join('');
   // every group on the table, in the order they were played; fitZones packs them wherever gives the biggest cards
   // each group keeps the area it was first put in (top, bottom, left or right of the deck), so the table doesn't reshuffle
   const zoneHTML=z=>V.melds.map((m,mi)=>(ui.zone.get(String(m.id))||'t')===z?meldHTML(m,mi,can):'').join('');
@@ -1037,7 +1038,7 @@ function tableHTML(){
       <div class="zm fm" data-fit="1">${zoneHTML('m')}</div></div></div>
     <div class="bottom">
       <div class="status ${ui.err?'err':''}">${esc(status)}</div>
-      <div class="mebar"><div class="me ${myTurn?'turn':''}" data-seat="${V.me}" data-act="sheet" data-s="me" aria-label="Change your look or mood">${avatarEl(I.avatar,'',V.me)}<span>${esc(I.name)} · ${I.score}${I.opened?' <span class="down">✓</span>':''}</span>${bubbleHTML(V.me)}</div></div>
+      <div class="mebar"><div class="me ${myTurn?'turn':''}" data-seat="${V.me}" data-act="sheet" data-s="me" aria-label="Change your look or mood">${avatarEl(I.avatar,'',V.me)}<span><bdi>${esc(I.name)}</bdi> · <bdi class="sc">${I.score}</bdi>${I.opened?' <span class="down">✓</span>':''}</span>${bubbleHTML(V.me)}</div></div>
       ${handsHTML}
       <div class="actions">${actions}</div>
     </div>
