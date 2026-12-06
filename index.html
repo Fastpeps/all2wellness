@@ -393,6 +393,8 @@ button.big{min-height:56px;font-size:18px;border-radius:16px}
 .lseat{position:absolute!important;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:3px;width:90px;z-index:2}
 .lseat b{font-size:13px;font-weight:700;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(0,0,0,.45);border-radius:10px;padding:1px 8px}
 .lseat .avatar{animation:seatin .35s cubic-bezier(.3,1.5,.5,1) both}
+.lseat.mine{background:none;box-shadow:none;padding:0;min-height:0;color:inherit;font:inherit}
+.lseat.mine .edit{position:absolute;top:2px;right:6px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--brass2);color:var(--ink);font-size:15px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.5);z-index:3}
 @keyframes seatin{from{transform:scale(.4);opacity:0}}
 .lseat.add{background:none;box-shadow:none;padding:0;min-height:0}
 .lseat .seat-empty{display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(0,0,0,.3);position:relative;opacity:.55}
@@ -957,7 +959,7 @@ function render(){
 function avatarEditor(){
   const av=AO.fix(me.avatar);
   return `<div class="av-big">${avatarEl(av,'huge')}</div>
-    <div class="pick pm">${MOODS.map((m,i)=>`<button class="pk ${av[1]===i?'on':''}" data-act="mood" data-i="${i}" aria-label="${m}">${Chars.draw(av[0],i)}</button>`).join('')}</div>
+    ${V&&V.phase==='lobby'?'':`<div class="pick pm">${MOODS.map((m,i)=>`<button class="pk ${av[1]===i?'on':''}" data-act="mood" data-i="${i}" aria-label="${m}">${Chars.draw(av[0],i)}</button>`).join('')}</div>`}
     <div class="pick pc">${Chars.names.map((n,i)=>`<button class="pk ${av[0]===i?'on':''}" data-act="char" data-i="${i}" aria-label="${n}">${Chars.draw(i,av[1])}</button>`).join('')}</div>`;
 }
 function homeHTML(){
@@ -982,6 +984,7 @@ const SEATPOS=[[50,100],[3,58],[20,4],[80,4],[97,58]];
 function lobbyHTML(){
   const n=V.players.length, order=[...Array(5).keys()].map(k=>(V.me+k)%5);
   const seats=order.map((i,k)=>{const p=V.players[i], pos=SEATPOS[k], st=`left:${pos[0]}%;top:${pos[1]}%`;
+    if(p&&i===V.me)return `<button class="lseat mine" style="${st}" data-act="sheet" data-s="me" aria-label="Change your character">${avatarEl(p.avatar,'big')}<span class="edit">✎</span><b>${esc(p.name)}</b></button>`;
     if(p)return `<div class="lseat" style="${st}">${avatarEl(p.avatar,i===V.me?'big':'')}${p.bot&&V.isHost?`<button class="rm" data-act="removebot" data-i="${i}" aria-label="Remove ${esc(p.name)}">✕</button>`:''}<b>${esc(p.name)}</b></div>`;
     return V.isHost?`<button class="lseat empty add" style="${st}" data-act="addbot" aria-label="Add a bot player"><span class="seat-empty">🤖<i>+</i></span></button>`
       :`<div class="lseat empty" style="${st}"><span class="seat-empty"></span></div>`}).join('');
