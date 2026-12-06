@@ -731,7 +731,10 @@ function accept(j){
   const old=V, first=!old||old.code!==j.code;
   V=j; LS.set('hand-code',j.code);
   const myHand=(j.players[j.me]||{}).hand||[];
-  if(first){ui.order=[];ui.skip=new Set();ui.row2=new Set();sortHand('suit');ui.seenChat=Math.max(0,...j.chat.map(m=>m.id));ui.seenFx=Math.max(0,...j.fx.map(f=>f.id));ui.sel.clear();ui.staged=[]}
+  if(first){ui.order=[];ui.skip=new Set();ui.row2=new Set();sortHand('suit');
+    // reopening the same game in the same round: put my cards back exactly how I had arranged them
+    const sv=LS.get('hand-arr',null); if(sv&&sv.code===j.code&&sv.round===j.round&&Array.isArray(sv.order)){const have=new Set(myHand.map(c=>c.id)); ui.order=sv.order.filter(id=>have.has(id)); ui.row2=new Set((sv.row2||[]).filter(id=>have.has(id))); ui.skip=new Set(sv.skip||[])}
+   ui.seenChat=Math.max(0,...j.chat.map(m=>m.id));ui.seenFx=Math.max(0,...j.fx.map(f=>f.id));ui.sel.clear();ui.staged=[]}
   else{
     const before=new Set(((old.players[old.me]||{}).hand||[]).map(c=>c.id));
     ui.newIds=new Set(myHand.filter(c=>!before.has(c.id)).map(c=>c.id));
@@ -941,6 +944,7 @@ function render(){
     const o=was.get(e.dataset.id); if(!o)return; const n=e.getBoundingClientRect(), dx=o.left-n.left, dy=o.top-n.top; if(Math.abs(dx)+Math.abs(dy)<2)return;
     const end=getComputedStyle(e).transform; e.animate([{transform:`translate(${dx}px,${dy}px) ${end==='none'?'':end}`},{transform:end==='none'?'none':end}],{duration:260,easing:'cubic-bezier(.25,.8,.3,1)'})});
   ui.newIds=new Set(); ui.freshFrom=1e9; ui.dealing=false;
+  if(V&&V.phase==='play'&&V.me>=0){const sv=JSON.stringify({code:V.code,round:V.round,order:ui.order,row2:[...ui.row2],skip:[...ui.skip]}); if(sv!==ui.savedArr){ui.savedArr=sv; try{localStorage.setItem('hand-arr',sv)}catch(e){}}}
 }
 function avatarEditor(){
   const av=AO.fix(me.avatar);
