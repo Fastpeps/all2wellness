@@ -1,0 +1,16 @@
+{
+  "name": "Hand",
+  "short_name": "Hand",
+  "description": "The card game, on everyone's own phone",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0b2a22",
+  "theme_color": "#0b2a22",
+  "icons": [
+    { "src": "/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
