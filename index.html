@@ -254,7 +254,8 @@ html,body{height:100%;height:100dvh}
 .zm .meld .c .art,.res .meld .c .art{display:none}
 .zm .meld .c .art{display:none!important}
 .meld.can{border-color:rgba(243,220,154,.7)}
-.meld.drop{border-color:var(--brass2);border-style:solid;background:rgba(243,220,154,.32);transform:scale(1.12);box-shadow:0 0 18px rgba(243,220,154,.7)}
+.meld.drop{border-color:var(--brass2);border-style:solid;background:rgba(243,220,154,.24);box-shadow:0 0 18px rgba(243,220,154,.7)}
+.land{position:fixed;z-index:94;display:none;pointer-events:none;border-radius:12%;border:2.5px solid var(--brass2);background:rgba(243,220,154,.28);box-shadow:0 0 16px rgba(243,220,154,.85);transition:left .1s ease-out,top .1s ease-out}
 .res{--mw:30px}
 .opp{display:flex;flex-direction:row;gap:8px;flex:none;align-items:center;text-align:left;max-width:100%;transition:opacity .2s;position:relative}
 .z-b .opp,.z-r .opp{flex-direction:row-reverse;text-align:right}
@@ -291,7 +292,7 @@ html,body{height:100%;height:100dvh}
 .hand .c.lifted{opacity:0}
 .slot{position:absolute;top:20px;width:var(--cw);height:calc(var(--cw)*1.42);border-radius:calc(var(--cw)*.13);border:2.5px solid var(--brass2);background:rgba(243,220,154,.22);box-shadow:0 0 18px rgba(243,220,154,.6);pointer-events:none;transition:left .12s;z-index:0}
 .dragghost{position:fixed;z-index:95;pointer-events:none;margin:0;transform:scale(.92);transition:transform .14s ease-out}
-.dragghost.snap{transition:left .12s ease-out,top .12s ease-out,transform .12s ease-out}
+.dragghost.glide{transition:left .15s ease-out,top .15s ease-out,transform .15s ease-out}
 .dragghost .c{display:block!important;position:static!important;width:100%!important;height:100%!important;margin:0!important;transform:none!important;opacity:1!important;animation:none!important;box-shadow:0 16px 28px rgba(0,0,0,.6),0 0 0 2px var(--brass2)}
 .dragghost.snap .c{box-shadow:0 0 0 3px var(--brass2),0 0 22px rgba(243,220,154,.95)}
 .ins{position:absolute;top:-2px;width:0;height:0;z-index:31;pointer-events:none;transition:left .12s}
@@ -905,7 +906,8 @@ const byId=id=>V.players[V.me].hand.find(c=>c.id===id);
 // The order of my hand is mine to choose. Sorted by suit when dealt (aces high), then new cards join on the right and you arrange it yourself.
 function handOrder(){
   const staged=new Set(ui.staged.flat()), h=V.players[V.me].hand, have=new Map(h.map(c=>[c.id,c]));
-  ui.order=ui.order.filter(id=>have.has(id)); const known=new Set(ui.order);
+  // each card listed once: a card my hand holds can never show up twice on screen
+  const seen=new Set(); ui.order=ui.order.filter(id=>{id=+id; if(!have.has(id)||seen.has(id))return false; seen.add(id); return true}).map(Number); const known=new Set(ui.order);
   h.forEach(c=>{if(!known.has(c.id))ui.order.push(c.id)});
   return ui.order.map(id=>have.get(id)).filter(c=>!staged.has(c.id));
 }
@@ -922,11 +924,16 @@ function render(){
   const keep=document.activeElement&&document.activeElement.id, val=keep&&document.activeElement.value;
   const sc=$('.sheet .scroll'), st=sc?sc.scrollTop:0;
   const was=new Map(); document.querySelectorAll('.hand .c[data-id]').forEach(e=>{if(e.style.visibility!=='hidden')was.set(e.dataset.id,e.getBoundingClientRect())});
+  const oldEls=new Map(); document.querySelectorAll('.hand .c[data-id]').forEach(e=>oldEls.set(e.dataset.id,e));
   const sx=$('#strip'); if(sx)ui.stripX=sx.scrollLeft;
   app.innerHTML=!V?homeHTML():V.phase==='lobby'?lobbyHTML():tableHTML();
   const stp=$('#strip'); if(stp){stp.scrollLeft=ui.stripX||0; const on=stp.querySelector('.on'); if(on){const l=on.offsetLeft-stp.offsetLeft, w=stp.clientWidth; if(ui.stripX==null||l<stp.scrollLeft+10||l+50>stp.scrollLeft+w-10)stp.scrollLeft=l-w/2+25}}
   if(!$('.sheet'))ui.shown=null;
   const sc2=$('.sheet:not(.anim) .scroll'); if(sc2&&st)sc2.scrollTop=st;
+  // Keep the card elements already on screen (just update their look and place) instead of drawing new ones.
+  // Some phones briefly blank a freshly drawn card, which showed as a card flickering on every tap.
+  document.querySelectorAll('.hand .c[data-id]').forEach(n=>{const o=oldEls.get(n.dataset.id); if(!o||o===n||o.innerHTML!==n.innerHTML||o.style.visibility==='hidden')return;
+    o.className=n.className; o.setAttribute('style',n.getAttribute('style')||''); [...n.attributes].forEach(at=>{if(at.name!=='class'&&at.name!=='style')o.setAttribute(at.name,at.value)}); o.getAnimations().forEach(an=>an.cancel()); n.replaceWith(o)});
   fitZones();
   if(keep){const el=document.getElementById(keep); if(el){el.focus(); if(val!=null){el.value=val; try{el.setSelectionRange(val.length,val.length)}catch(e){}}}}
   const ms=$('.msgs'); if(ms)ms.scrollTop=ms.scrollHeight;
@@ -1263,12 +1270,14 @@ document.addEventListener('pointerdown',e=>{
   drag={el:c,id:+c.dataset.id,x:e.clientX,y:e.clientY,on:false,p:e.pointerId};
 });
 // The nearest place the floating card can go (discard pile, or a group once I'm down), with some slack so it's easy to hit.
-function dropTarget(x,y){
+function dropTarget(x,y,cur){
   if(!V||V.turn!==V.me||!V.drew||V.phase!=='play')return null;
   const dist=el=>{const r=el.getBoundingClientRect(); return Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom))};
-  let best=null, bd=40;
+  let best=null, bd=34;
   const pile=$('.pile[data-act="take"]'); if(pile){const d=dist(pile); if(d<bd){bd=d;best={kind:'discard',el:pile}}}
   if(V.players[V.me].opened)document.querySelectorAll('.meld[data-act="addto"]').forEach(m=>{const d=dist(m); if(d<bd){bd=d;best={kind:'add',el:m,i:+m.dataset.i}}});
+  // stay on the group already lit unless another is clearly closer, or the card has moved well away
+  if(cur&&document.contains(cur.el)){const cd=dist(cur.el); if(cd<52&&(!best||best.el===cur.el||bd>cd-14))return cur}
   return best;
 }
 document.addEventListener('pointermove',e=>{
@@ -1289,6 +1298,7 @@ document.addEventListener('pointermove',e=>{
     const g=document.createElement('div'); g.className='dragghost'; g.innerHTML=cardHTML(card);
     g.style.cssText=`width:${cr.width}px;height:${cr.height}px;font-size:${getComputedStyle(drag.el).fontSize};--cw:${cr.width}px;transform-origin:${drag.offX}px ${drag.offY}px`;
     document.body.appendChild(g); drag.ghost=g;
+    drag.land=document.createElement('div'); drag.land.className='land'; document.body.appendChild(drag.land);
     drag.el.classList.add('lifted');
     drag.slot=document.createElement('div'); drag.slot.className='slot'; hand.appendChild(drag.slot);
     drag.ins=document.createElement('div'); drag.ins.className='ins'; hand.appendChild(drag.ins);
@@ -1302,7 +1312,7 @@ document.addEventListener('pointermove',e=>{
   const vx=fx-(drag.lx==null?fx:drag.lx); drag.lx=fx; drag.tilt=(drag.tilt||0)*.6+Math.max(-16,Math.min(16,vx*1.6))*.4;
   clearTimeout(drag.tt); drag.tt=setTimeout(()=>{if(drag&&drag.ghost&&!drag.tgt){drag.tilt=0; drag.ghost.style.transform=drag.ghost.style.transform.replace(/rotate\([^)]*\)/,'rotate(0deg)')}},90);
   const overHand=fy>drag.top-24;
-  const tgt=overHand?null:dropTarget(fx,fy-30-drag.ch*.36);   // aim with the card, which rides above the finger
+  const tgt=overHand?null:dropTarget(fx,fy-30-drag.ch*.36,drag.tgt);   // aim with the card, which rides above the finger
   if(drag.tgt&&(!tgt||tgt.el!==drag.tgt.el))drag.tgt.el.classList.remove('drop');
   if(tgt&&(!drag.tgt||tgt.el!==drag.tgt.el)){tgt.el.classList.add('drop'); Snd.play('tick'); if(navigator.vibrate)navigator.vibrate(15)}
   drag.tgt=tgt;
@@ -1322,24 +1332,31 @@ document.addEventListener('pointermove',e=>{
     drag.slot.style.left=sl+'px';
   }
   drag.idx=idx; drag.slot.style.display=row?'':'none'; drag.ins.style.display='none';
+  // Free: the card rides just above the finger. Over a group or the discard pile it glides into the exact
+  // spot it will land, at table size. Every change between the two glides, so nothing jumps.
+  let sc=.72, gx=fx-cw/2, gy=fy-30-ch, snap=false;
   if(tgt){
-    // over the table: shrink onto the exact spot it will land
-    let sx,sy,k;
-    if(tgt.kind==='discard'){const q=tgt.el.querySelector('.c').getBoundingClientRect(); sx=q.left; sy=q.top; k=q.width/cw}
-    else{const cs=tgt.el.querySelectorAll('.c'), mr=tgt.el.getBoundingClientRect(), m=V.melds[tgt.i];
-      tgt.side=m&&m.type==='run'&&fx<mr.left+mr.width/2?'lo':'hi';
-      const q=(tgt.side==='lo'?cs[0]:cs[cs.length-1]).getBoundingClientRect(); sx=tgt.side==='lo'?q.left-q.width*.58:q.left+q.width*.58; sy=q.top; k=q.width/cw}
-    g.classList.add('snap'); g.style.left=sx+'px'; g.style.top=sy+'px'; g.style.transformOrigin='0 0'; g.style.transform=`scale(${k.toFixed(3)})`;
+    let q, lx;
+    if(tgt.kind==='discard'){q=tgt.el.querySelector('.c').getBoundingClientRect(); lx=q.left}
+    else{const cs=tgt.el.querySelectorAll('.c'), mr=tgt.el.getBoundingClientRect(), m=V.melds[tgt.i], rel=(fx-mr.left)/mr.width;
+      const prev=drag.lastSide&&drag.lastSide.el===tgt.el?drag.lastSide.side:null;
+      tgt.side=m&&m.type==='run'?(prev==='lo'?(rel>.62?'hi':'lo'):prev==='hi'?(rel<.38?'lo':'hi'):(rel<.5?'lo':'hi')):'hi';
+      drag.lastSide={el:tgt.el,side:tgt.side};
+      q=(tgt.side==='lo'?cs[0]:cs[cs.length-1]).getBoundingClientRect();
+      lx=tgt.side==='lo'?q.left-q.width*.58:q.left+q.width*.58}
+    sc=q.width/cw; snap=true;
+    // with the pivot at the bottom middle, these put the scaled card exactly on (lx, q.top)
+    gx=lx-cw/2*(1-sc); gy=q.top-ch*(1-sc);
   }else if(row){
     // over my hand: the card rides above the row, so the gap it is opening stays in view
     const top0=row.r.top+(row.h.classList.contains('empty')?10:20);
-    g.classList.remove('snap'); g.style.transformOrigin='50% 100%'; g.style.transform=`scale(.92) rotate(${tilt}deg)`;
-    g.style.left=(fx-cw/2)+'px'; g.style.top=(Math.min(fy-34,top0+ch*.18)-ch)+'px';
-  }else{
-    // moving up to the table: a smaller card just above my finger, so I can see what is under it
-    g.classList.remove('snap'); g.style.transformOrigin='50% 100%'; g.style.transform=`scale(.72) rotate(${tilt}deg)`;
-    g.style.left=(fx-cw/2)+'px'; g.style.top=(fy-30-ch)+'px';
+    sc=.92; gy=Math.min(fy-34,top0+ch*.18)-ch;
   }
+  if(snap!==!!drag.snapped){drag.snapped=snap; g.classList.add('glide'); clearTimeout(drag.gt); drag.gt=setTimeout(()=>{if(drag&&drag.ghost)drag.ghost.classList.remove('glide')},170)}
+  drag.land.style.display='none';
+  g.classList.toggle('snap',snap); g.style.transformOrigin='50% 100%';
+  g.style.transform=`scale(${sc.toFixed(3)}) rotate(${snap?0:tilt}deg)`;
+  g.style.left=gx+'px'; g.style.top=gy+'px';
 });
 function endDrag(e,cancel){
   if(!drag||e.pointerId!==drag.p)return; const d=drag; drag=null; if(!d.on)return;
@@ -1347,6 +1364,7 @@ function endDrag(e,cancel){
   document.querySelectorAll('.droppable').forEach(x=>x.classList.remove('droppable'));
   const hs=$('.hands'); if(hs)hs.classList.remove('dragging');
   if(d.tgt)d.tgt.el.classList.remove('drop');
+  if(d.land)d.land.remove();
   let gr=null; if(d.ghost){const q=d.ghost.getBoundingClientRect(); gr={x:q.left+q.width/2,y:q.top+q.height/2,w:q.width,h:q.height}; d.ghost.remove()}
   if(!cancel&&d.tgt){
     ui.sel.clear();
@@ -1357,7 +1375,7 @@ function endDrag(e,cancel){
     const rowNo=d.row?d.row.row:1, ids=d.row?d.row.cs.map(x=>+x.dataset.id):[]; ids.splice(d.idx,0,d.id);
     if(rowNo===2)ui.row2.add(d.id); else ui.row2.delete(d.id);
     const rest=handOrder().map(c=>c.id).filter(id=>id!==d.id&&!ids.includes(id));
-    ui.order=rowNo===2?rest.concat(ids):ids.concat(rest); Snd.play('card');
+    ui.order=[...new Set(rowNo===2?rest.concat(ids):ids.concat(rest))]; Snd.play('card');
   }
   render();
 }
