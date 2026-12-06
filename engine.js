@@ -31,7 +31,7 @@ const seat = (g, pid) => g.players.findIndex(p => p.pid === pid);
 const AvatarOpts = require('./avatar-options.js');
 const AVATAR_MAX = AvatarOpts.MAX;
 const cleanAvatar = a => AvatarOpts.fix(a);
-const THROWABLES = ['tomato', 'shoe', 'rose', 'egg', 'heart', 'water', 'pie', 'kiss', 'snowball', 'bomb', 'bell', 'crown'];
+const THROWABLES = ['rose', 'heart', 'kiss', 'crown', 'clap', 'confetti', 'trombone', 'horn', 'rimshot', 'laugh', 'snore', 'bell', 'tomato', 'pie', 'water'];
 // Ready-made table talk, already in both languages so it never waits on the translation service.
 const PHRASES = [['Yalla, your turn!', 'يلا دورك!'], ['Nice one!', 'حلوة!'], ['No way!', 'مستحيل!'], ['Haram!', 'حرام عليك!'], ['So close…', 'قربت أخلص'], ['Hahaha', 'ههههه'], ['Good game', 'لعبة حلوة'], ['One more round', 'جولة ثانية']];
 
