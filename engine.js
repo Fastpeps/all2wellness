@@ -1,7 +1,9 @@
 // The game itself. Every function takes the saved game and changes it, or throws an Error with a message for the player.
 const Rules = require('./rules.js');
 
-const DEFAULTS = { open: 51, win: 30, notDown: 100, joker: 20, handSize: 14 };
+const DEFAULTS = { open: 51, win: 30, notDown: 100, joker: 20, handSize: 14, rounds: 10 };
+// The choices the host can pick from in the waiting room. rounds 0 = keep playing with no last round.
+const CHOICES = { rounds: [5, 10, 15, 0], open: [31, 41, 51, 71], win: [30, 50], notDown: [50, 100, 150] };
 const MAX_PLAYERS = 5;
 
 function fail(msg) { const e = new Error(msg); e.player = true; throw e; }
@@ -14,7 +16,7 @@ function create(code, pid, name, settings, avatar) {
     code, v: 0, phase: 'lobby', host: pid, players: [], round: 0, history: [],
     settings: {
       open: num(s.open, DEFAULTS.open, 0, 200), win: num(s.win, DEFAULTS.win, 0, 500),
-      notDown: num(s.notDown, DEFAULTS.notDown, 0, 1000), joker: DEFAULTS.joker, handSize: DEFAULTS.handSize,
+      notDown: num(s.notDown, DEFAULTS.notDown, 0, 1000), rounds: num(s.rounds, DEFAULTS.rounds, 0, 50), joker: DEFAULTS.joker, handSize: DEFAULTS.handSize,
     },
     deck: [], discard: [], melds: [], turn: 0, drew: false, turnNo: 0, last: '', result: null,
     chat: [], fx: [], seq: 0,
@@ -54,6 +56,21 @@ function start(g, pid) {
   if (g.phase !== 'lobby') fail('The game has already started.');
   if (g.players.length < 2) fail('You need at least two players.');
   deal(g);
+}
+// Host changes a game setting in the waiting room. Only the listed choices are accepted.
+function setRule(g, pid, key, val) {
+  if (pid !== g.host) fail('Only the person who made the game can change the settings.');
+  if (g.phase !== 'lobby') fail('Settings can only be changed before the game starts.');
+  const n = Number(val);
+  if (!CHOICES[key] || !CHOICES[key].includes(n)) fail('That setting is not available.');
+  g.settings[key] = n;
+}
+// After the last round: same players, scores back to zero, round 1 dealt.
+function again(g, pid) {
+  if (pid !== g.host) fail('Only the person who made the game can start a new game.');
+  if (g.phase !== 'over') fail('The game is not finished yet.');
+  g.players.forEach(p => { p.score = 0; });
+  g.history = []; g.round = 0; deal(g);
 }
 function next(g, pid) {
   if (pid !== g.host) fail('Only the person who made the game can deal the next round.');
@@ -210,7 +227,8 @@ function endRound(g, w) {
   g.players.forEach((p, i) => { p.score += row[i]; });
   g.history.push(row);
   g.result = { winner: w, hand, row };
-  g.phase = 'roundEnd';
+  const rounds = g.settings.rounds == null ? DEFAULTS.rounds : g.settings.rounds;
+  g.phase = rounds && g.round + 1 >= rounds ? 'over' : 'roundEnd';
   g.last = w < 0 ? 'The deck ran out. Nobody scores this round.' : g.players[w].name + (hand ? ' went out with a Hand! Scores are doubled.' : ' went out.');
 }
 
@@ -332,7 +350,7 @@ function throwAt(g, pid, to, item) {
 
 // What one player is allowed to see.
 function view(g, pid) {
-  const me = seat(g, pid), over = g.phase === 'roundEnd';
+  const me = seat(g, pid), over = g.phase === 'roundEnd' || g.phase === 'over';
   return {
     code: g.code, v: g.v, phase: g.phase, me, isHost: pid === g.host, settings: g.settings, round: g.round,
     players: g.players.map((p, i) => ({
@@ -345,4 +363,4 @@ function view(g, pid) {
   };
 }
 
-module.exports = { create, join, start, next, draw, take, lay, add, discard, putback, chat, throwAt, addBot, removeBot, botTurn, view, DEFAULTS, THROWABLES, AVATAR_MAX, PHRASES };
+module.exports = { create, join, start, next, setRule, again, CHOICES, draw, take, lay, add, discard, putback, chat, throwAt, addBot, removeBot, botTurn, view, DEFAULTS, THROWABLES, AVATAR_MAX, PHRASES };

@@ -226,7 +226,7 @@ html,body{height:100%;height:100dvh}
 .sheet h3{font:700 15px var(--display);color:var(--brass2);margin:6px 0 2px}
 .sheet.full{top:3%;max-height:none}
 #table{gap:4px;padding:4px 0 max(4px,env(safe-area-inset-bottom,0))}
-.topbar .title{font-size:18px}
+.topbar .title{font-size:18px}.topbar .title small{font-size:.7em;opacity:.65;margin-left:1px}
 .topbar .icon{min-height:44px;min-width:44px;background:none;box-shadow:none;color:var(--brass2)}
 .mid{display:grid;gap:6px;padding:8px;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);
   border:1px solid rgba(216,178,90,.5);background:radial-gradient(90% 75% at 50% 45%,rgba(255,255,255,.11),rgba(0,0,0,.24));box-shadow:inset 0 0 44px rgba(0,0,0,.5),inset 0 0 0 3px rgba(216,178,90,.14)}
@@ -400,6 +400,18 @@ button.big{min-height:56px;font-size:18px;border-radius:16px}
 .rules-mini{display:flex;justify-content:center;align-items:center;gap:8px}
 .rules-mini span{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:14px;color:var(--muted)}
 .rules-mini b{color:var(--brass2);font-family:var(--display)}
+.rules-mini .rset{display:flex;gap:5px;align-items:center;background:none;box-shadow:none;padding:0;min-height:0;flex-wrap:nowrap;justify-content:center}
+.rules-mini .rset span{padding:5px 9px;white-space:nowrap}
+.rules-mini .gear{font-style:normal;color:var(--brass2);font-size:20px;line-height:1}
+.setrow{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:10px;margin:10px 0}
+.setrow .ico{font-size:24px;text-align:center}.setrow .lb{font-size:13px;color:var(--muted);margin-bottom:4px}
+.setrow .chiprow button{min-width:56px;font-weight:800}.setrow .chiprow button:disabled{opacity:.45}
+.setrow .chiprow button.on:disabled{opacity:1}
+.podium{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px}
+.podium .pl{display:flex;flex-direction:row;text-align:left;font-size:16px;align-items:center;gap:10px;padding:6px 10px;border-radius:14px;background:rgba(0,0,0,.22)}
+.podium .pl.first{background:linear-gradient(90deg,rgba(243,220,154,.28),rgba(0,0,0,.15));box-shadow:inset 0 0 0 1.5px var(--brass2)}
+.podium .md{font-size:22px;flex:none;width:30px;text-align:center}.podium .avatar{width:40px;height:40px}
+.podium .nm{flex:1;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.podium .pt{font:800 18px var(--display);color:var(--brass2)}
 .rules-mini .q{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;font-weight:800}
 .wait{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px}
 .dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--brass2);animation:dot 1.2s infinite}
@@ -723,8 +735,8 @@ function accept(j){
     const before=new Set(((old.players[old.me]||{}).hand||[]).map(c=>c.id));
     ui.newIds=new Set(myHand.filter(c=>!before.has(c.id)).map(c=>c.id));
     const BACK='<span class="c back"></span>';
-    if(old.phase==='play'&&j.round===old.round&&(j.phase==='play'||j.phase==='roundEnd')){
-      const who=old.turn, moved=j.turn!==old.turn||j.phase==='roundEnd';
+    if(old.phase==='play'&&j.round===old.round&&(j.phase==='play'||j.phase==='roundEnd'||j.phase==='over')){
+      const who=old.turn, moved=j.turn!==old.turn||j.phase==='roundEnd'||j.phase==='over';
       const mine=who===j.me, got=[...ui.newIds][0];
       const optSrc=()=>{const o=ui.opt; return o?{opt:1,...o.to,optEl:o.el}:null};
       if(!moved&&j.drew&&!old.drew){
@@ -744,12 +756,17 @@ function accept(j){
     if(j.phase==='play'&&j.round===old.round)j.players.forEach((p,i)=>{const was=(old.players[i]||{}).count; if(p.count===1&&was!==1){
       const nm=i===j.me?(ARABIC?'باقي لك ورقة وحدة!':'You have 1 card left!'):`${p.name.replace(/^Bot /,'')}: ${ARABIC?'باقي ورقة وحدة!':'1 card left!'}`;
       setTimeout(()=>{Snd.play('last'); banner('🂠 '+nm,'last'); if(navigator.vibrate)navigator.vibrate([40,60,40])},700)}});
+    if(j.phase==='over'&&old.phase!=='over'){
+      const r=j.result||{}, s=j.players.map(p=>p.score), m=Math.min(...s), champ=s.indexOf(m);
+      if(r.hand)setTimeout(()=>handShow(r.winner),450);
+      setTimeout(()=>{Snd.play(champ===j.me?'win':'hand'); confetti(); setTimeout(confetti,900)}, r.hand?4600:500);
+    }
     if(j.phase==='roundEnd'&&old.phase!=='roundEnd'){
       const r=j.result||{}, w=r.winner===j.me;
       if(r.hand){setTimeout(()=>handShow(r.winner),450)}
       else{setTimeout(()=>Snd.play(w?'win':'lose'),500); if(w)confetti()}
     }
-    if(j.phase==='play'&&old.phase!=='play'){Snd.play('deal'); ui.dealing=true; banner('Round '+(j.round+1)); if(j.turn===j.me)setTimeout(()=>{Snd.play('turn');banner('Your turn')},1600)}
+    if(j.phase==='play'&&old.phase!=='play'){Snd.play('deal'); ui.dealing=true; banner(j.settings.rounds&&j.round+1===j.settings.rounds?(ARABIC?'آخر جولة!':'Last round!'):'Round '+(j.round+1)); if(j.turn===j.me)setTimeout(()=>{Snd.play('turn');banner('Your turn')},1600)}
     if(j.round!==old.round||j.phase!==old.phase){ui.sel.clear();ui.staged=[]}
     // a fresh hand (new round, or I missed the moment it started): sort it by suit, aces high
     if(j.phase==='play'&&(old.phase!=='play'||j.round!==old.round||ui.newIds.size>=10)){ui.order=[];ui.row2=new Set();sortHand('suit')}
@@ -953,7 +970,7 @@ function lobbyHTML(){
     <div class="ltop"><button class="ghost back" data-act="leave" aria-label="Leave">‹</button><span class="pc">${n}/5</span></div>
     <div class="round"><div class="oval"><button class="codebtn" data-act="copy" aria-label="Copy invite link"><span class="code">${esc(V.code)}</span><span class="cp">⧉</span></button></div>${seats}</div>
     <button class="ghost invite" data-act="share">📨 ${ARABIC?'ادعُ':'Invite'}</button>
-    <div class="rules-mini"><span><b>${V.settings.open}</b> ⬇︎</span><span><b>−${V.settings.win}</b> 🏁</span><span><b>${V.settings.notDown}</b> ✋</span><button class="ghost q" data-act="sheet" data-s="rules" aria-label="Rules">?</button></div>
+    <div class="rules-mini"><button class="rset" data-act="sheet" data-s="settings" aria-label="Game settings"><span>🔁 <b>${V.settings.rounds?V.settings.rounds:'∞'}</b></span><span><b>${V.settings.open}</b> ⬇︎</span><span><b>−${V.settings.win}</b> 🏁</span><span><b>${V.settings.notDown}</b> ✋</span>${V.isHost?'<i class="gear">⚙︎</i>':''}</button><button class="ghost q" data-act="sheet" data-s="rules" aria-label="Rules">?</button></div>
     ${V.isHost?`<button class="big" data-act="start" ${n<2?'disabled':''}>${n<2?'…':(ARABIC?'وزّع الورق':'Deal')}</button>`:`<div class="wait">${avatarEl(V.players[0].avatar)}<span class="dots"><i></i><i></i><i></i></span></div>`}
     <div class="status err">${esc(ui.err)}</div>
   </div>${sheetHTML()}`;
@@ -998,7 +1015,7 @@ function tableHTML(){
   const tag=new Map(); groups.forEach((g,gi)=>{if(!ui.skip.has(g.key))g.ids.forEach(id=>tag.set(id,gi%4))});
   const total=use.reduce((a,g)=>a+g.points,0), used=use.reduce((a,g)=>a+g.ids.length,0);
   const layOK=canAct&&use.length>0&&used<I.hand.length&&(I.opened||total>=V.settings.open);
-  const status=ui.err?ui.err:V.phase==='roundEnd'?V.last:myTurn?(mustPlay?'↩︎ '+(ARABIC?'العبها أو رجّعها':'Play it or put it back'):''):V.last;
+  const status=ui.err?ui.err:V.phase==='roundEnd'||V.phase==='over'?V.last:myTurn?(mustPlay?'↩︎ '+(ARABIC?'العبها أو رجّعها':'Play it or put it back'):''):V.last;
   const can=canAct&&I.opened&&ui.sel.size>0;
   const n=P.length, order=Array.from({length:n-1},(_,k)=>(V.me+1+k)%n), POS=[[],['t'],['a','b'],['l','t','r'],['l','a','b','r']][order.length];
   const short=s=>esc(String(s).replace(/^Bot /,''));
@@ -1023,7 +1040,7 @@ function tableHTML(){
   }
   const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches, fs=!!document.fullscreenElement;
   return `<div id="table">
-    <div class="topbar"><span class="title">Round ${V.round+1}</span>
+    <div class="topbar"><span class="title">Round ${V.round+1}${V.settings.rounds?'<small>/'+V.settings.rounds+'</small>':''}</span>
       ${app?'':`<button class="ghost icon" data-act="full" aria-label="${fs?'Exit full screen':'Full screen'}"><svg viewBox="0 0 24 24">${fs?'<path d="M9 4v5H4V7h3V4zm6 0h2v3h3v2h-5zM4 15h5v5H7v-3H4zm11 0h5v2h-3v3h-2z"/>':'<path d="M4 9V4h5v2H6v3zm10-5h6v5h-2V6h-4zM4 15h2v3h3v2H4zm14 0h2v5h-5v-2h3z"/>'}</svg></button>`}
       <button class="ghost icon" data-act="mute" aria-label="${Snd.muted?'Sound on':'Mute'}"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/>${Snd.muted?'<path d="M16 9l5 6m0-6l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>':'<path d="M16 8.5a5 5 0 010 7M18.5 6a8.500 8.500 0 010 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'}</svg></button>
       <button class="ghost icon" data-act="sheet" data-s="scores" aria-label="Scores"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 01-10 0zM3.500 5H6v2.500A2.500 2.500 0 013.500 5zm17 0H18v2.500A2.500 2.500 0 0020.500 5zM11 13.500h2V17h3v2.500H8V17h3z"/></svg></button>
@@ -1042,7 +1059,7 @@ function tableHTML(){
       ${handsHTML}
       <div class="actions">${actions}</div>
     </div>
-  </div>${V.phase==='roundEnd'&&!ui.sheet?roundEndHTML():''}${sheetHTML()}`;
+  </div>${V.phase==='roundEnd'&&!ui.sheet?roundEndHTML():V.phase==='over'&&!ui.sheet?overHTML():''}${sheetHTML()}`;
 }
 // Try each arrangement: everyone's groups above the piles, or split left and right of them (each split point).
 // Keep the one that gives the biggest cards; remembered per table state and screen size.
@@ -1087,6 +1104,17 @@ function roundEndHTML(){
     ${scoreTable()}</div>
     ${V.isHost?'<button data-act="next">Deal next round</button>':`<div class="status">Waiting for ${esc(P[0].name)} to deal…</div>`}</div>`;
 }
+// After the last round: the standings, the winner on top, and a Play again button for the host.
+function overHTML(){
+  const P=V.players, order=P.map((p,i)=>i).sort((a,b)=>P[a].score-P[b].score), top=P[order[0]], tie=order.length>1&&P[order[1]].score===top.score;
+  const medal=['🥇','🥈','🥉'];
+  const title=tie?(ARABIC?'تعادل!':"It's a tie!"):`🏆 <bdi>${esc(top.name)}</bdi> ${ARABIC?'فاز!':'wins!'}`;
+  return `<div class="scrim"></div><div class="sheet full ${opening('over'+V.history.length)}"><h2>${title}</h2><div class="scroll">
+    <div class="podium">${order.map((i,k)=>`<div class="pl ${P[i].score===top.score?'first':''}"><span class="md">${medal[k]||k+1}</span>${avatarEl(P[i].avatar)}<span class="nm"><bdi>${esc(P[i].name)}</bdi></span><span class="pt">${fmt(P[i].score)}</span></div>`).join('')}</div>
+    <div class="sub" style="margin-bottom:6px">${esc(V.last)}</div>
+    ${scoreTable()}</div>
+    ${V.isHost?`<button data-act="again">${ARABIC?'نلعب مرة ثانية':'Play again'}</button>`:`<div class="status">${ARABIC?'ننتظر المضيف…':'Waiting for the host to start again…'}</div>`}</div>`;
+}
 function styleSheet(){
   const chips=(k,opts,cur,fn)=>`<div class="chiprow">${Object.keys(opts).map(v=>`<button class="ghost ${cur===v?'on':''}" data-act="pref" data-k="${k}" data-v="${v}">${fn?fn(v):''}${opts[v]}</button>`).join('')}</div>`;
   return `<h2>Table, cards and music</h2><div class="scroll">
@@ -1104,6 +1132,13 @@ function sheetHTML(){
   if(ui.sheet==='chat')body=`<h2>💬</h2><div class="msgs">${V.chat.length?V.chat.map(m=>`<div class="msg">${avatarEl(V.players[m.from].avatar)}<div><b>${esc(V.players[m.from].name)}</b><p dir="auto">${esc(m.text)}</p>${m.tr?`<div class="tr" dir="auto">${esc(m.tr)}</div>`:''}</div></div>`).join(''):'<div class="empty">Say something.</div>'}</div>
     <div class="chips">${PHRASES.map((p,i)=>`<button class="ghost" data-act="phrase" data-i="${i}" dir="auto">${esc(p[ARABIC?1:0])}</button>`).join('')}</div>
     <form class="row" data-form="chat"><input id="chatbox" maxlength="200" placeholder="Message…" autocomplete="off" dir="auto"><button style="flex:none">Send</button></form>`;
+  if(ui.sheet==='settings'){const S=V.settings, h=V.isHost, row=(ico,lb,k,vals,f)=>`<div class="setrow"><div class="ico">${ico}</div><div><div class="lb">${lb}</div><div class="chiprow">${vals.map(v=>`<button class="ghost ${S[k]===v?'on':''}" data-act="rule" data-k="${k}" data-v="${v}" ${h?'':'disabled'}>${f(v)}</button>`).join('')}</div></div></div>`;
+    body=`<h2>⚙︎ ${ARABIC?'إعدادات اللعبة':'Game settings'}</h2><div class="scroll">
+      ${row('🔁',ARABIC?'عدد الجولات':'Rounds','rounds',[5,10,15,0],v=>v||'∞')}
+      ${row('⬇︎',ARABIC?'نقاط أول نزلة':'Points needed to lay down first','open',[31,41,51,71],v=>v)}
+      ${row('🏁',ARABIC?'اللي يخلّص':'Going out scores','win',[30,50],v=>'−'+v)}
+      ${row('✋',ARABIC?'اللي ما نزل':'Never laid down scores','notDown',[50,100,150],v=>'+'+v)}
+      <div class="sub" style="text-align:center;margin-top:8px">${h?(ARABIC?'أقل نقاط يفوز':'Lowest score wins'):(ARABIC?'المضيف يختار الإعدادات':'The host picks the settings')}</div></div>`}
   if(ui.sheet==='scores')body=`<h2>Scores</h2>${V.history.length?scoreTable():'<div class="empty">No rounds finished yet.</div>'}`;
   if(ui.sheet==='throw'){const t=V.players[ui.target]; body=`<h2><span style="display:inline-flex;vertical-align:middle;margin-right:8px">${avatarEl(t.avatar)}</span>${esc(t.name)}</h2><div class="items">${Object.keys(ART).map(k=>`<button class="ghost" data-act="throw" data-item="${k}" aria-label="${ITEM_NAMES[k]}">${itemSVG(k)}</button>`).join('')}</div>`}
   if(ui.sheet==='me')body=`<div class="scroll">${avatarEditor()}</div>`;
@@ -1126,6 +1161,7 @@ function sheetHTML(){
     <p>Once you are down, drag a card onto any group on the table to add it. Drag a card onto the discard pile to discard it.</p>
     <p><b>Taking a joker:</b> once you are down, if a group on the table has a joker and you hold the exact card it stands for, drag your card onto that group. Your card goes in and the joker comes to your hand.</p>
     <p>Go out by discarding your last card. You score −${V.settings.win}. Players who are down score the cards left in their hand (jokers ${V.settings.joker}). Players who never laid down score ${V.settings.notDown}.</p>
+    <p>${V.settings.rounds?`The game lasts ${V.settings.rounds} rounds.`:'The game goes on until you stop.'} Lowest total score wins.</p>
     <p><b>Hand:</b> go out in the same turn as your first lay down and every score that round is doubled.</p>
     <p>Tap your own picture to change your mood. Tap another player to throw something at them, or ring the bell if they are slow. The crown sits on whoever is winning.</p></div>`;
   return `<div class="scrim" data-act="close"></div><div class="sheet ${opening(ui.sheet)}">${body}<button class="ghost" data-act="close">Close</button></div>`;
@@ -1188,6 +1224,8 @@ document.addEventListener('click',e=>{
   if(a==='removebot')return post({action:'removebot',i:+d.i});
   if(a==='start')return post({action:'start'});
   if(a==='next')return post({action:'next'});
+  if(a==='again')return post({action:'again'});
+  if(a==='rule'){if(!V.isHost)return; V.settings[d.k]=+d.v; render(); return post({action:'rule',key:d.k,val:+d.v})}
   if(a==='sheet'){ui.sheet=d.s; if(d.s==='chat')ui.unread=0; return render()}
   if(a==='close'){ui.sheet=null; return render()}
   if(a==='sound'){Snd.toggle(); return render()}

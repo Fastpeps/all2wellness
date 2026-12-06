@@ -91,6 +91,8 @@ module.exports = async function handler(req, res) {
         case 'removebot': E.removeBot(g, b.pid, b.i); break;
         case 'start': E.start(g, b.pid); break;
         case 'next': E.next(g, b.pid); break;
+        case 'rule': E.setRule(g, b.pid, b.key, b.val); break;
+        case 'again': E.again(g, b.pid); break;
         case 'draw': E.draw(g, b.pid); break;
         case 'take': E.take(g, b.pid); break;
         case 'putback': E.putback(g, b.pid); break;
