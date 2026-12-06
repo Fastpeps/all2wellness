@@ -757,7 +757,8 @@ function accept(j){
       if(j.melds.length>old.melds.length){Snd.play('lay'); ui.freshFrom=old.melds.length}
     }
     // someone is down to their last card: everyone hears about it
-    if(j.phase==='play'&&j.round===old.round)j.players.forEach((p,i)=>{const was=(old.players[i]||{}).count; if(p.count===1&&was!==1){
+    // "1 card left" is announced for other players only, and once per player per round
+    if(j.phase==='play'&&j.round===old.round)j.players.forEach((p,i)=>{const was=(old.players[i]||{}).count, key=j.round+':'+i; if(p.count===1&&was!==1&&i!==j.me&&!(ui.lastSaid||(ui.lastSaid=new Set())).has(key)){ui.lastSaid.add(key);
       const nm=i===j.me?(ARABIC?'باقي لك ورقة وحدة!':'You have 1 card left!'):`${p.name.replace(/^Bot /,'')}: ${ARABIC?'باقي ورقة وحدة!':'1 card left!'}`;
       setTimeout(()=>{Snd.play('last'); banner('🂠 '+nm,'last'); if(navigator.vibrate)navigator.vibrate([40,60,40])},700)}});
     if(j.phase==='over'&&old.phase!=='over'){
@@ -770,7 +771,7 @@ function accept(j){
       if(r.hand){setTimeout(()=>handShow(r.winner),450)}
       else{setTimeout(()=>Snd.play(w?'win':'lose'),500); if(w)confetti()}
     }
-    if(j.phase==='play'&&old.phase!=='play'){Snd.play('deal'); ui.dealing=true; banner(j.settings.rounds&&j.round+1===j.settings.rounds?(ARABIC?'آخر جولة!':'Last round!'):'Round '+(j.round+1)); if(j.turn===j.me)setTimeout(()=>{Snd.play('turn');banner('Your turn')},1600)}
+    if(j.phase==='play'&&old.phase!=='play'){ui.lastSaid=new Set(); Snd.play('deal'); ui.dealing=true; banner(j.settings.rounds&&j.round+1===j.settings.rounds?(ARABIC?'آخر جولة!':'Last round!'):'Round '+(j.round+1)); if(j.turn===j.me)setTimeout(()=>{Snd.play('turn');banner('Your turn')},1600)}
     if(j.round!==old.round||j.phase!==old.phase){ui.sel.clear();ui.staged=[]}
     // a fresh hand (new round, or I missed the moment it started): sort it by suit, aces high
     if(j.phase==='play'&&(old.phase!=='play'||j.round!==old.round||ui.newIds.size>=10)){ui.order=[];ui.row2=new Set();sortHand('suit')}
@@ -1274,9 +1275,11 @@ document.addEventListener('pointerdown',e=>{
   drag={el:c,id:+c.dataset.id,x:e.clientX,y:e.clientY,on:false,p:e.pointerId};
 });
 // The nearest place the floating card can go (discard pile, or a group once I'm down), with some slack so it's easy to hit.
-function dropTarget(x,y,cur){
+function dropTarget(x,y,cur,x2,y2){
   if(!V||V.turn!==V.me||!V.drew||V.phase!=='play')return null;
-  const dist=el=>{const r=el.getBoundingClientRect(); return Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom))};
+  // counts when either the floating card or the finger itself is on the spot
+  const d1=(r,x,y)=>Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));
+  const dist=el=>{const r=el.getBoundingClientRect(); return Math.min(d1(r,x,y),x2==null?1e9:d1(r,x2,y2))};
   let best=null, bd=12;
   const pile=$('.pile[data-act="take"]'); if(pile){const d=dist(pile); if(d<bd){bd=d;best={kind:'discard',el:pile}}}
   if(V.players[V.me].opened)document.querySelectorAll('.meld[data-act="addto"]').forEach(m=>{const d=dist(m); if(d<bd){bd=d;best={kind:'add',el:m,i:+m.dataset.i}}});
@@ -1316,7 +1319,7 @@ document.addEventListener('pointermove',e=>{
   const vx=fx-(drag.lx==null?fx:drag.lx); drag.lx=fx; drag.tilt=(drag.tilt||0)*.6+Math.max(-16,Math.min(16,vx*1.6))*.4;
   clearTimeout(drag.tt); drag.tt=setTimeout(()=>{if(drag&&drag.ghost&&!drag.tgt){drag.tilt=0; drag.ghost.style.transform=drag.ghost.style.transform.replace(/rotate\([^)]*\)/,'rotate(0deg)')}},90);
   const overHand=fy>drag.top-24;
-  const tgt=overHand?null:dropTarget(fx,fy-30-drag.ch*.36,drag.tgt);   // aim with the card, which rides above the finger
+  const tgt=overHand?null:dropTarget(fx,fy-30-drag.ch*.36,drag.tgt,fx,fy);   // aim with the card, which rides above the finger
   if(drag.tgt&&(!tgt||tgt.el!==drag.tgt.el))drag.tgt.el.classList.remove('drop');
   if(tgt&&(!drag.tgt||tgt.el!==drag.tgt.el)){tgt.el.classList.add('drop'); Snd.play('tick'); if(navigator.vibrate)navigator.vibrate(15)}
   drag.tgt=tgt;
