@@ -292,7 +292,7 @@ html,body{height:100%;height:100dvh}
 .hand .c.lifted{opacity:0}
 .slot{position:absolute;top:20px;width:var(--cw);height:calc(var(--cw)*1.42);border-radius:calc(var(--cw)*.13);border:2.5px solid var(--brass2);background:rgba(243,220,154,.22);box-shadow:0 0 18px rgba(243,220,154,.6);pointer-events:none;transition:left .12s;z-index:0}
 .dragghost{position:fixed;z-index:95;pointer-events:none;margin:0;transform:scale(.92);transition:transform .14s ease-out}
-.dragghost.glide{transition:left .15s ease-out,top .15s ease-out,transform .15s ease-out}
+.dragghost.aim{opacity:.8}
 .dragghost .c{display:block!important;position:static!important;width:100%!important;height:100%!important;margin:0!important;transform:none!important;opacity:1!important;animation:none!important;box-shadow:0 16px 28px rgba(0,0,0,.6),0 0 0 2px var(--brass2)}
 .dragghost.snap .c{box-shadow:0 0 0 3px var(--brass2),0 0 22px rgba(243,220,154,.95)}
 .ins{position:absolute;top:-2px;width:0;height:0;z-index:31;pointer-events:none;transition:left .12s}
@@ -1277,11 +1277,11 @@ document.addEventListener('pointerdown',e=>{
 function dropTarget(x,y,cur){
   if(!V||V.turn!==V.me||!V.drew||V.phase!=='play')return null;
   const dist=el=>{const r=el.getBoundingClientRect(); return Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom))};
-  let best=null, bd=34;
+  let best=null, bd=12;
   const pile=$('.pile[data-act="take"]'); if(pile){const d=dist(pile); if(d<bd){bd=d;best={kind:'discard',el:pile}}}
   if(V.players[V.me].opened)document.querySelectorAll('.meld[data-act="addto"]').forEach(m=>{const d=dist(m); if(d<bd){bd=d;best={kind:'add',el:m,i:+m.dataset.i}}});
   // stay on the group already lit unless another is clearly closer, or the card has moved well away
-  if(cur&&document.contains(cur.el)){const cd=dist(cur.el); if(cd<52&&(!best||best.el===cur.el||bd>cd-14))return cur}
+  if(cur&&document.contains(cur.el)){const cd=dist(cur.el); if(cd<22&&(!best||best.el===cur.el||bd>cd-8))return cur}
   return best;
 }
 document.addEventListener('pointermove',e=>{
@@ -1336,9 +1336,9 @@ document.addEventListener('pointermove',e=>{
     drag.slot.style.left=sl+'px';
   }
   drag.idx=idx; drag.slot.style.display=row?'':'none'; drag.ins.style.display='none';
-  // Free: the card rides just above the finger. Over a group or the discard pile it glides into the exact
-  // spot it will land, at table size. Every change between the two glides, so nothing jumps.
-  let sc=.72, gx=fx-cw/2, gy=fy-30-ch, snap=false;
+  // The card always follows the finger, nothing pulls it around. Over a group or the discard pile, that spot
+  // lights up and a glowing outline marks exactly where the card will go if you let go.
+  let sc=.72, gy=fy-30-ch;
   if(tgt){
     let q, lx;
     if(tgt.kind==='discard'){q=tgt.el.querySelector('.c').getBoundingClientRect(); lx=q.left}
@@ -1347,20 +1347,16 @@ document.addEventListener('pointermove',e=>{
       tgt.side=m&&m.type==='run'?(prev==='lo'?(rel>.62?'hi':'lo'):prev==='hi'?(rel<.38?'lo':'hi'):(rel<.5?'lo':'hi')):'hi';
       drag.lastSide={el:tgt.el,side:tgt.side};
       q=(tgt.side==='lo'?cs[0]:cs[cs.length-1]).getBoundingClientRect();
-      lx=tgt.side==='lo'?q.left-q.width*.58:q.left+q.width*.58}
-    sc=q.width/cw; snap=true;
-    // with the pivot at the bottom middle, these put the scaled card exactly on (lx, q.top)
-    gx=lx-cw/2*(1-sc); gy=q.top-ch*(1-sc);
-  }else if(row){
-    // over my hand: the card rides above the row, so the gap it is opening stays in view
-    const top0=row.r.top+(row.h.classList.contains('empty')?10:20);
-    sc=.92; gy=Math.min(fy-34,top0+ch*.18)-ch;
+      lx=tgt.side==='lo'?q.left-q.width*.62:q.right-q.width*.38}
+    drag.land.style.cssText=`display:block;left:${lx}px;top:${q.top}px;width:${q.width}px;height:${q.height}px`;
+    sc=Math.max(.5,Math.min(.72,q.width/cw*1.15));
+  }else{
+    drag.land.style.display='none';
+    if(row){const top0=row.r.top+(row.h.classList.contains('empty')?10:20); sc=.92; gy=Math.min(fy-34,top0+ch*.18)-ch}
   }
-  if(snap!==!!drag.snapped){drag.snapped=snap; g.classList.add('glide'); clearTimeout(drag.gt); drag.gt=setTimeout(()=>{if(drag&&drag.ghost)drag.ghost.classList.remove('glide')},170)}
-  drag.land.style.display='none';
-  g.classList.toggle('snap',snap); g.style.transformOrigin='50% 100%';
-  g.style.transform=`scale(${sc.toFixed(3)}) rotate(${snap?0:tilt}deg)`;
-  g.style.left=gx+'px'; g.style.top=gy+'px';
+  g.classList.remove('snap','glide'); g.classList.toggle('aim',!!tgt); g.style.transformOrigin='50% 100%';
+  g.style.transform=`scale(${sc.toFixed(3)}) rotate(${tgt?0:tilt}deg)`;
+  g.style.left=(fx-cw/2)+'px'; g.style.top=gy+'px';
 });
 function endDrag(e,cancel){
   if(!drag||e.pointerId!==drag.p)return; const d=drag; drag=null; if(!d.on)return;
