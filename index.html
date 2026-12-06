@@ -313,6 +313,8 @@ html,body{height:100%;height:100dvh}
 .actions{display:flex;gap:8px;padding-bottom:4px;flex-wrap:nowrap}
 .actions button{flex:1;min-width:0;padding:10px 8px}
 .actions button:disabled{opacity:.38;filter:none}
+.actions .ph{visibility:hidden}
+#table .status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status{min-height:18px}
 .banner{top:27%;font-size:21px;padding:8px 18px}.banner.big{font-size:40px}
 /* table: seats row on top, then the felt holding all groups and the piles */
@@ -1059,6 +1061,8 @@ function tableHTML(){
     if(canAct)actions=`<button data-act="lay" ${layOK?'':'disabled'}>Lay down${use.length?' '+(I.opened?total:total+'/'+V.settings.open):''}</button>
       ${mustPlay?'<button class="ghost" data-act="putback">Put it back</button>':`<button data-act="discard" ${ui.sel.size===1?'':'disabled'}>Discard</button>`}`;
   }
+  // the buttons' space is always kept, so the table never changes size when they appear
+  if(!actions)actions='<button class="ph" disabled tabindex="-1" aria-hidden="true">Lay down</button><button class="ph" disabled tabindex="-1" aria-hidden="true">Discard</button>';
   const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches, fs=!!document.fullscreenElement;
   return `<div id="table">
     <div class="topbar"><span class="title">Round ${V.round+1}${V.settings.rounds?'<small>/'+V.settings.rounds+'</small>':''}</span>
