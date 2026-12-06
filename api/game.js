@@ -54,7 +54,7 @@ module.exports = async function handler(req, res) {
       if (!got) return res.status(404).json({ error: 'No game with that code.' });
       // If it is a bot's turn and a moment has passed, whichever phone checks in first plays the bot's turn.
       const bg = got.game, bp = bg.phase === 'play' && bg.players[bg.turn];
-      if (bp && bp.bot && Date.now() - (bg.t || 0) > 1300) {
+      if (bp && bp.bot && Date.now() - (bg.t || 0) > (bg.botWait || 1500)) {
         try { E.botTurn(bg); bg.v++; bg.t = Date.now(); await store.save(code, bg, got.etag); }
         catch (e) { if (e && e.name !== 'BlobPreconditionFailedError') throw e; return res.status(200).json({ same: true }); }
       }
@@ -101,7 +101,7 @@ module.exports = async function handler(req, res) {
         case 'discard': E.discard(g, b.pid, b.id); break;
         default: return res.status(400).json({ error: 'Bad request.' });
       }
-      g.v++; g.t = Date.now();
+      g.v++; g.t = Date.now(); g.botWait = 1500;
       try { await store.save(b.code, g, got.etag); }
       catch (e) { if (attempt < 3) continue; throw e; }
       return res.status(200).json(E.view(g, b.pid));

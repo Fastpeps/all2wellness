@@ -309,8 +309,11 @@ function botTurn(g) {
       if (!want && p.opened) want = g.melds.some(m => { const an = Rules.analyze(m.cards.concat(top)); return an && an.type === m.type; });
     }
     if (!(want && safe(() => take(g, pid)))) draw(g, pid);
-    if (g.phase !== 'play') return true;
+    g.botPlayed = false; g.botWait = 1100;   // next step after a short pause
+    return true;
   }
+  const had = p.hand.length;
+  if (!g.botPlayed) {
   const groups = trim(botGroups(p.hand), p.hand.length);
   const total = groups.reduce((a, x) => a + x.points, 0);
   if (groups.length && (p.opened || total >= g.settings.open)) safe(() => lay(g, pid, groups.map(x => x.cards.map(c => c.id))));
@@ -323,6 +326,10 @@ function botTurn(g) {
       }
     }
   }
+  g.botPlayed = true;
+  // it put something down: show that, then discard on the next step
+  if (p.hand.length < had && g.phase === 'play') { g.botWait = 1200; return true; }
+  }
   if (holdingTaken(g, p)) { putback(g, pid); if (g.phase !== 'play') return true; }
   // Throw away the card that helps least: no partner in hand, highest value first. Jokers are kept.
   const partners = c => p.hand.filter(o => o !== c && o.r !== 0 && ((o.r === c.r && o.s !== c.s) || (o.s === c.s && Math.abs(o.r - c.r) <= 2 && o.r !== c.r))).length;
@@ -334,6 +341,7 @@ function botTurn(g) {
   const out = late ? p.hand[Math.floor(Math.random() * p.hand.length)]
     : !p.opened && loose.length > 1 && Math.random() < 0.12 ? loose[Math.floor(Math.random() * loose.length)] : pick;
   discard(g, pid, out.id);
+  g.botWait = 1500;   // pause before the next player, if that is a bot too
   return true;
 }
 
