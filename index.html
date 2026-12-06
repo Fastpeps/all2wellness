@@ -978,7 +978,7 @@ function lobbyHTML(){
 // What each joker in a group stands for, so everyone can read the group: a set shows the rank, a run the rank and suit.
 function jokerStands(m){
   const real=m.cards.map((c,k)=>({c,k})).filter(x=>x.c.r!==0); if(!real.length)return [];
-  if(m.type==='set')return m.cards.map(c=>c.r===0?{r:real[0].c.r}:null);
+  if(m.type==='set'){const miss=real.length===3&&m.cards.length===4?[0,1,2,3].find(x=>!real.some(y=>y.c.s===x)):undefined; return m.cards.map(c=>c.r===0?(miss?{r:real[0].c.r,s:miss}:{r:real[0].c.r}):null)}
   for(const hi of [false,true]){const st=real.map(x=>(x.c.r===1&&hi?14:x.c.r)-x.k); if(st.every(v=>v===st[0]))
     return m.cards.map((c,k)=>{if(c.r!==0)return null; const p=st[0]+k; return {r:p===14?1:p,s:real[0].c.s}})}
   return [];
@@ -1159,7 +1159,7 @@ function sheetHTML(){
     <p>Your first lay down must total at least ${V.settings.open} points. Aces always count 11, face cards 10, the rest their number.</p>
     <p>If you take the top discard you must lay it down that same turn. If you cannot, put it back and draw from the deck instead.</p>
     <p>Once you are down, drag a card onto any group on the table to add it. Drag a card onto the discard pile to discard it.</p>
-    <p><b>Taking a joker:</b> once you are down, if a group on the table has a joker and you hold the exact card it stands for, drag your card onto that group. Your card goes in and the joker comes to your hand.</p>
+    <p><b>Taking a joker:</b> once you are down, if a group on the table has a joker and you hold the exact card it stands for, drag your card onto that group. Your card goes in and the joker comes to your hand. In a set of three with a joker, your card goes on as the fourth; the joker can only be taken once the set has all four.</p>
     <p>Go out by discarding your last card. You score −${V.settings.win}. Players who are down score the cards left in their hand (jokers ${V.settings.joker}). Players who never laid down score ${V.settings.notDown}.</p>
     <p>${V.settings.rounds?`The game lasts ${V.settings.rounds} rounds.`:'The game goes on until you stop.'} Lowest total score wins.</p>
     <p><b>Hand:</b> go out in the same turn as your first lay down and every score that round is doubled.</p>

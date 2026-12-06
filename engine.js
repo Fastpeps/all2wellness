@@ -185,6 +185,9 @@ function swapJoker(g, p, m, card) {
   if (j < 0) return false;
   const real = m.cards.filter(c => c.r !== 0);
   if (m.type === 'set') {
+    // In a set the joker can only be taken once the set has four cards (three real + joker), because only then
+    // is it clear which card it stands for. In a three-card set your card goes on as the fourth instead.
+    if (real.length !== 3 || m.cards.length !== 4) return false;
     if (card.r !== real[0].r || real.some(c => c.s === card.s)) return false;
   } else {
     // In a run the cards sit in order, so a real card's place tells us what each joker stands for.
