@@ -1093,7 +1093,7 @@ function fitZones(){
   [...ui.zone.keys()].forEach(k=>{if(!live.has(k))ui.zone.delete(k)}); if(!ms.length)ui.mw=0;
   ms.filter(m=>!ui.zone.has(m.dataset.mid)).forEach(m=>{
     let best='t', bw=-1e9;
-    for(const z of ['t','m','a','b']){Z[z].appendChild(m); const w=fitCards(true)-Z[z].children.length*.01; if(w>bw){bw=w;best=z}}
+    for(const z of (isLand()?['a','b','t','m']:['t','m','a','b'])){Z[z].appendChild(m); const w=fitCards(true)-Z[z].children.length*.01; if(w>bw){bw=w;best=z}}
     ui.zone.set(m.dataset.mid,best); Z[best].appendChild(m);
   });
   fitCards();
@@ -1103,7 +1103,7 @@ function fitCards(raw){
   const zs=[...document.querySelectorAll('.zm[data-fit]')]; if(!zs.length)return 0;
   const set=w=>zs.forEach(z=>z.style.setProperty('--mw',w+'px'));
   const fits=()=>zs.every(z=>{const r=z.getBoundingClientRect(); return [...z.children].every(ch=>{const q=ch.getBoundingClientRect(); return q.top>=r.top-1&&q.bottom<=r.bottom+1&&q.left>=r.left-1&&q.right<=r.right+1})});
-  let lo=16, hi=isLand()?54:46;
+  let lo=16, hi=isLand()?74:56;
   set(hi); let w;
   if(fits())w=hi; else{ set(lo); if(!fits())w=lo; else{ while(hi-lo>1){const m=(lo+hi)>>1; set(m); if(fits())lo=m; else hi=m} w=lo } }
   if(raw){set(w); return w}
