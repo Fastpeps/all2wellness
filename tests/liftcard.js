@@ -1,0 +1,20 @@
+const { chromium, devices } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const p = await (await b.newContext(devices['iPhone 13'])).newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:4173'); await p.fill('#name', 'Dustin'); await p.click('[data-act=create]'); await p.waitForTimeout(900);
+  await p.click('[data-act=addbot] >> nth=0'); await p.waitForTimeout(700); await p.click('[data-act=start]'); await p.waitForTimeout(3000);
+  await p.evaluate(() => { window.poll = () => {}; window.sent = []; window.post = x => { window.sent.push(x); return Promise.resolve() };
+    const C = (r, s, id) => ({ r, s, id });
+    const h = [C(1,1,1),C(2,1,2),C(3,1,3),C(5,2,4),C(0,0,5),C(5,0,6),C(0,0,7),C(12,1,8),C(13,1,9),C(13,2,10),C(13,3,11),C(1,2,12),C(1,3,13),C(2,3,14),C(3,3,15)];
+    V.players[V.me].hand = h; V.turn = V.me; V.drew = true; V.took = null; ui.order = h.map(c => c.id); ui.row2 = new Set([8,9,10,11,12,13,14,15]); ui.sel.clear(); ui.newIds = new Set(); ui.dealing = false; render(); });
+  await p.waitForTimeout(300);
+  const before = await p.$$eval('.grp', g => g.map(x => x.textContent));
+  await p.click('.hand .c[data-id="7"]', { force: true }); await p.waitForTimeout(600);
+  const after = await p.$$eval('.grp', g => g.map(x => x.textContent));
+  await p.screenshot({ path: 'shots/lift.png' });
+  await p.click('[data-act=lay]'); await p.waitForTimeout(300);
+  console.log('brackets before', before, 'after lifting 2nd joker', after);
+  console.log('lay sends', JSON.stringify(await p.evaluate(() => window.sent.map(x => x.groups))));
+  console.log('errors', errs); await b.close();
+})();

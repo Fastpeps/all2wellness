@@ -991,7 +991,16 @@ function inOrder(sl){
   return null;
 }
 // Groups in my hand: cards sitting next to each other that make a valid set or run light up with a bracket underneath.
+// Groups in my hand. A card I've tapped (lifted) is left out and splits the cards around it,
+// so a player can keep any card back from a lay down just by tapping it.
 function handGroups(cards){
+  const out=[]; let a=0;
+  for(let b=0;b<=cards.length;b++){
+    if(b===cards.length||ui.sel.has(cards[b].id)){ segGroups(cards.slice(a,b)).forEach(g=>{g.from+=a;g.to+=a;out.push(g)}); a=b+1 }
+  }
+  return out;
+}
+function segGroups(cards){
   const out=[]; let i=0;
   while(i<cards.length-2){
     let best=null;
@@ -1155,7 +1164,7 @@ function sheetHTML(){
   if(ui.sheet==='rules')body=`<h2>How to play</h2><div class="scroll sub" style="font-size:14px;color:var(--text)">
     <p>On your turn: draw one card (deck or top discard), lay down groups if you can, then discard one card.</p>
     <p><b>Set:</b> 3 or 4 cards of the same rank in different suits. <b>Run:</b> 3 or more cards in a row in one suit. Ace can be low or high. Jokers stand in for any card.</p>
-    <p><b>Making groups:</b> drag your cards so a set or run sits side by side. It lights up with a bracket underneath showing its points. Tap a bracket to leave that group out. <b>Lay down</b> puts all lit-up groups on the table at once.</p>
+    <p><b>Making groups:</b> drag your cards so a set or run sits side by side. It lights up with a bracket underneath showing its points. Tap a bracket to leave that group out, or tap a single card to lift it out and keep it in your hand. <b>Lay down</b> puts all lit-up groups on the table at once.</p>
     <p>Your first lay down must total at least ${V.settings.open} points. Aces always count 11, face cards 10, the rest their number.</p>
     <p>If you take the top discard you must lay it down that same turn. If you cannot, put it back and draw from the deck instead.</p>
     <p>Once you are down, drag a card onto any group on the table to add it. Drag a card onto the discard pile to discard it.</p>
@@ -1242,7 +1251,7 @@ document.addEventListener('click',e=>{
   if(a==='grp'){ui.skip.has(d.k)?ui.skip.delete(d.k):ui.skip.add(d.k); return render()}
   if(a==='draw'){if(V.turn===V.me&&!V.drew&&!ui.busy){Snd.play('draw'); optFly('<span class="c back"></span>',rectOf('deck'),nextSlot()); return post({action:'draw'})} return}
   if(a==='take'){if(V.turn===V.me&&!V.drew&&V.top&&!V.noTake&&!ui.busy){Snd.play('draw'); optFly(cardHTML(V.top),rectOf('disc'),nextSlot()); return post({action:'take'})} return}
-  if(a==='lay'){const groups=handGroups(handOrder()).filter(g=>!ui.skip.has(g.key)).map(g=>g.ids); if(!groups.length)return; ui.sel.clear(); return post({action:'lay',groups})}
+  if(a==='lay'){const cards=handOrder(), two=!isLand(), r2=two?cards.filter(c=>ui.row2.has(c.id)):[], r1=two?cards.filter(c=>!ui.row2.has(c.id)):cards; const groups=handGroups(r1).concat(handGroups(r2)).filter(g=>!ui.skip.has(g.key)).map(g=>g.ids); if(!groups.length)return; ui.sel.clear(); return post({action:'lay',groups})}
   if(a==='discard'){const id=[...ui.sel][0]; if(ui.busy)return; return quickDiscard(id)}
   if(a==='addto'){if(!(V.turn===V.me&&V.drew&&ui.sel.size))return; const ids=[...ui.sel], mr=t.getBoundingClientRect(); ui.sel.clear(); return post({action:'add',meld:+d.i,mid:(V.melds[+d.i]||{}).id,ids,side:e.clientX<mr.left+mr.width/2?'lo':'hi'})}
 });
