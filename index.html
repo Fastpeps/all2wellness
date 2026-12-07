@@ -1130,7 +1130,7 @@ function tableHTML(){
   const tag=new Map(); groups.forEach((g,gi)=>{if(!ui.skip.has(g.key))g.ids.forEach(id=>tag.set(id,gi%4))});
   const total=use.reduce((a,g)=>a+g.points,0), used=use.reduce((a,g)=>a+g.ids.length,0);
   const layOK=canAct&&use.length>0&&used<I.hand.length&&(I.opened||total>=V.settings.open);
-  const status=ui.err?ui.err:V.phase==='roundEnd'||V.phase==='over'?V.last:myTurn?(mustPlay?'↩︎ '+(ARABIC?'العبها أو رجّعها':'Play it or put it back'):''):V.last;
+  const status=ui.err?ui.err:V.phase==='roundEnd'||V.phase==='over'?V.last:myTurn?(mustPlay?'↩︎ '+(ARABIC?'العبها أو رجّعها':'Play it or put it back'):!V.drew?(ARABIC?'دورك: اسحب ورقة':'Your turn: draw a card'):(ARABIC?'انزل ورقك أو ارمِ ورقة':'Lay down or discard')):V.last;
   const can=canAct&&I.opened&&ui.sel.size>0;
   const n=P.length, order=Array.from({length:n-1},(_,k)=>(V.me+1+k)%n), POS=[[],['t'],['a','b'],['l','t','r'],['l','a','b','r']][order.length];
   const short=s=>esc(String(s).replace(/^Bot /,''));
