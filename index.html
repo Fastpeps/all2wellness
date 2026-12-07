@@ -85,7 +85,7 @@ h2{font:700 20px/1.2 var(--display);margin:0 0 8px;color:var(--brass2)}
 @keyframes pileBeat{from{box-shadow:0 0 0 2px var(--brass2),0 0 8px rgba(243,220,154,.5)}to{box-shadow:0 0 0 3px var(--brass2),0 0 26px rgba(243,220,154,1)}}
 .pile.go.nudge{animation:pileNudge .5s ease-in-out 2}
 @keyframes pileNudge{25%{transform:translateX(-6px) scale(1.08)}75%{transform:translateX(6px) scale(1.08)}}
-.pile[data-act="draw"].go::after{content:"";position:absolute;left:50%;bottom:2px;width:34px;height:34px;margin-left:-12px;pointer-events:none;z-index:4;
+.pile[data-act="draw"].go.hint::after{content:"";position:absolute;left:50%;bottom:2px;width:34px;height:34px;margin-left:-12px;pointer-events:none;z-index:4;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 2.5a1.5 1.5 0 013 0V10l4.6.9a2 2 0 011.6 2.3L18.300 19a3 3 0 01-3 2.500H11a3 3 0 01-2.400-1.200L5 15.500a1.400 1.400 0 012.100-1.900L10 16z' fill='%23f3dc9a' stroke='%23523a12' stroke-width='1.200' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
   filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));animation:tapHint 1s ease-in-out infinite}
 @keyframes tapHint{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
@@ -774,7 +774,7 @@ const Snd=(()=>{
 
 /* ---------- talking to the server ---------- */
 let V=null;               // the latest game as the server shows it to me
-let ui={zone:new Map(),mw:0,row2:new Set(),sel:new Set(),staged:[],sort:LS.get('hand-sort','suit'),sheet:null,target:null,err:'',busy:false,seenChat:0,seenFx:0,unread:0,newIds:new Set(),order:[],drag:false,skip:new Set(),bubbles:{},marks:{},freshFrom:1e9,dealing:false};
+let ui={knowsDraw:LS.get('hand-knows-draw',false),zone:new Map(),mw:0,row2:new Set(),sel:new Set(),staged:[],sort:LS.get('hand-sort','suit'),sheet:null,target:null,err:'',busy:false,seenChat:0,seenFx:0,unread:0,newIds:new Set(),order:[],drag:false,skip:new Set(),bubbles:{},marks:{},freshFrom:1e9,dealing:false};
 let me={name:LS.get('hand-name',''),avatar:(()=>{const a=LS.get('hand-avatar',null); return Array.isArray(a)&&a.length===AO.MAX.length?AO.fix(a):AO.random()})()};
 async function post(body){
   if(ui.busy)return; ui.busy=true; ui.err='';
@@ -1005,7 +1005,16 @@ function splitRows(){   // fresh deal: split the hand across both rows at the su
 
 /* ---------- screens ---------- */
 function render(){
+  if(V&&V.phase==='play'&&V.turn===V.me&&V.drew&&!ui.knowsDraw){ui.knowsDraw=true; LS.set('hand-knows-draw',true)}
   if(ui.drag)return;
+  // While someone is typing, never rebuild the page: that kicks the phone keyboard and eats letters.
+  // In chat, only the message list is refreshed; everything else waits until they stop typing.
+  const ae=document.activeElement;
+  if(ae&&ae.tagName==='INPUT'){
+    if(ae.id==='chatbox'&&V&&ui.sheet==='chat'){const m=$('.sheet .msgs'), tmp=document.createElement('div'); tmp.innerHTML=sheetHTML(); const n=tmp.querySelector('.msgs');
+      if(m&&n&&n.innerHTML!==m.innerHTML){m.innerHTML=n.innerHTML; m.scrollTop=m.scrollHeight}}
+    ui.pend=true; return }
+  ui.pend=false;
   const app=$('#app');
   const keep=document.activeElement&&document.activeElement.id, val=keep&&document.activeElement.value;
   const sc=$('.sheet .scroll'), st=sc?sc.scrollTop:0;
@@ -1157,7 +1166,7 @@ function tableHTML(){
     <div class="mid ${playing?'playing':''} ${POS.includes('l')?'has-l':''} ${POS.some(x=>x==='t'||x==='a')?'has-t':''}"><div class="seats">${seats}</div>
       <div class="tbl" data-c="${counts}"><div class="zm ft" data-fit="1">${zoneHTML('t')}</div><div class="zm fa" data-fit="1">${zoneHTML('a')}</div><div class="zm fb" data-fit="1">${zoneHTML('b')}</div>
       <div class="piles">
-        <button class="pile ${myTurn&&!V.drew?'go':''}" data-act="draw" aria-label="Draw from deck">${V.deckCount?'<span class="c back"></span>':cardHTML(null)}<span class="cnt">${V.deckCount}</span></button>
+        <button class="pile ${myTurn&&!V.drew?'go':''} ${myTurn&&!V.drew&&!ui.knowsDraw?'hint':''}" data-act="draw" aria-label="Draw from deck">${V.deckCount?'<span class="c back"></span>':cardHTML(null)}<span class="cnt">${V.deckCount}</span></button>
         <button class="pile ${myTurn&&!V.drew&&V.top&&!V.noTake?'go':''}" data-act="take" aria-label="Take discard">${cardHTML(V.top)}</button>
       </div>
       <div class="zm fm" data-fit="1">${zoneHTML('m')}</div></div></div>
@@ -1477,6 +1486,7 @@ function endDrag(e,cancel){
 }
 document.addEventListener('pointerup',e=>endDrag(e,false));
 document.addEventListener('pointercancel',e=>endDrag(e,true));
+document.addEventListener('focusout',e=>{ if(e.target&&e.target.tagName==='INPUT')setTimeout(()=>{ if(ui.pend&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))render() },350) });
 document.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.dataset.form==='chat'){const b=$('#chatbox'), text=b.value.trim(); if(!text)return; b.value=''; post({action:'chat',text})}
