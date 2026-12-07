@@ -81,6 +81,11 @@ h2{font:700 20px/1.2 var(--display);margin:0 0 8px;color:var(--brass2)}
 .pile:active{transform:none;box-shadow:none}
 .pile{position:relative}.pile .cnt{position:absolute;right:-6px;top:-6px;z-index:3;min-width:22px;height:22px;border-radius:11px;padding:0 5px;background:var(--ink);color:var(--brass2);font:800 11px/22px var(--body);box-shadow:0 0 0 1.5px var(--brass)}
 .pile.go .c{box-shadow:0 0 0 2px var(--brass2),0 0 16px rgba(243,220,154,.8)}
+.pile.go .c{animation:pileBeat 1s ease-in-out infinite alternate}
+@keyframes pileBeat{from{box-shadow:0 0 0 2px var(--brass2),0 0 8px rgba(243,220,154,.5)}to{box-shadow:0 0 0 3px var(--brass2),0 0 26px rgba(243,220,154,1)}}
+.pile.go.nudge{animation:pileNudge .5s ease-in-out 2}
+@keyframes pileNudge{25%{transform:translateX(-6px) scale(1.08)}75%{transform:translateX(6px) scale(1.08)}}
+#table .status:not(.err):not(:empty){color:var(--brass2);font-weight:700}
 .empty{color:var(--muted);font-size:13px;margin:auto;text-align:center}
 .status{text-align:center;font-size:13px;min-height:19px;color:var(--brass2);font-weight:600}
 .status.err{color:var(--bad)}
@@ -338,6 +343,7 @@ html,body{height:100%;height:100dvh}
 .mebar .me>span:not(.avwrap){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mebar>.actions{flex:1 0 auto;max-width:72%;margin-left:auto;padding-bottom:0;justify-content:flex-end}
 .mebar>.actions{flex:0 1 auto;gap:6px}
+.mebar>.actions .act.ph{display:none}
 .mebar>.actions .act{flex:0 0 auto;height:40px;min-height:0;padding:0 13px 0 11px;white-space:nowrap}
 @media (max-width:380px){.mebar>.actions .act{padding:0 10px 0 9px;font-size:13px}.mebar>.actions .act.dis span{display:none}.mebar>.actions .act.dis{padding:0 12px}}
 #table .status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -981,6 +987,7 @@ function handOrder(){
   h.forEach(c=>{if(!known.has(c.id))ui.order.push(c.id)});
   return ui.order.map(id=>have.get(id)).filter(c=>!staged.has(c.id));
 }
+function nudgePiles(){ ui.nudge=Date.now(); setTimeout(()=>{ document.querySelectorAll('.pile.go').forEach(e=>{e.classList.remove('nudge'); void e.offsetWidth; e.classList.add('nudge')}) },30) }
 function sortHand(by){
   if(!V||!V.players[V.me])return;
   const hi=c=>c.r===1?14:c.r, key=by==='suit'?c=>(c.r===0?900:c.s*20+hi(c)):c=>(c.r===0?900:hi(c)*5+c.s);   // aces sort high
@@ -1111,7 +1118,7 @@ function tableHTML(){
   const tag=new Map(); groups.forEach((g,gi)=>{if(!ui.skip.has(g.key))g.ids.forEach(id=>tag.set(id,gi%4))});
   const total=use.reduce((a,g)=>a+g.points,0), used=use.reduce((a,g)=>a+g.ids.length,0);
   const layOK=canAct&&use.length>0&&used<I.hand.length&&(I.opened||total>=V.settings.open);
-  const status=ui.err?ui.err:V.phase==='roundEnd'||V.phase==='over'?V.last:myTurn?(mustPlay?'↩︎ '+(ARABIC?'العبها أو رجّعها':'Play it or put it back'):''):V.last;
+  const status=ui.err?ui.err:V.phase==='roundEnd'||V.phase==='over'?V.last:myTurn?(mustPlay?'↩︎ '+(ARABIC?'العبها أو رجّعها':'Play it or put it back'):!V.drew?'👆 '+(ARABIC?'دورك! اسحب ورقة':'Your turn! Draw a card'):ui.sel.size!==1&&!use.length?'👇 '+(ARABIC?'اختر ورقة لترميها':'Pick a card to discard'):''):V.last;
   const can=canAct&&I.opened&&ui.sel.size>0;
   const n=P.length, order=Array.from({length:n-1},(_,k)=>(V.me+1+k)%n), POS=[[],['t'],['a','b'],['l','t','r'],['l','a','b','r']][order.length];
   const short=s=>esc(String(s).replace(/^Bot /,''));
@@ -1340,6 +1347,7 @@ document.addEventListener('click',e=>{
   if(a==='throw'){ui.sheet=null; return post({action:'throw',to:ui.target,item:d.item})}
   if(a==='card'){if(Date.now()<noClickUntil)return; const id=+d.id, now=Date.now();
     if(ui.tap&&ui.tap.id===id&&now-ui.tap.t<420&&V.turn===V.me&&V.drew&&V.phase==='play'&&!ui.busy){ui.tap=null; return quickDiscard(id)}
+    if(V.turn===V.me&&V.phase==='play'&&!V.drew)nudgePiles();
     ui.tap={id,t:now}; ui.sel.has(id)?ui.sel.delete(id):ui.sel.add(id); return render()}
   if(a==='grp'){ui.skip.has(d.k)?ui.skip.delete(d.k):ui.skip.add(d.k); return render()}
   if(a==='draw'){if(V.turn===V.me&&!V.drew&&!ui.busy){Snd.play('draw'); optFly('<span class="c back"></span>',rectOf('deck'),nextSlot()); return post({action:'draw'})} return}
