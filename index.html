@@ -1084,7 +1084,8 @@ function lobbyHTML(){
 // What each joker in a group stands for, so everyone can read the group: a set shows the rank, a run the rank and suit.
 function jokerStands(m){
   const real=m.cards.map((c,k)=>({c,k})).filter(x=>x.c.r!==0); if(!real.length)return [];
-  if(m.type==='set'){const miss=real.length===3&&m.cards.length===4?[0,1,2,3].find(x=>!real.some(y=>y.c.s===x)):undefined; return m.cards.map(c=>c.r===0?(miss?{r:real[0].c.r,s:miss}:{r:real[0].c.r}):null)}
+  if(m.type==='set'){const miss=m.cards.length===4?[0,1,2,3].filter(x=>!real.some(y=>y.c.s===x)):[]; let n=0;
+    return m.cards.map(c=>{if(c.r!==0)return null; const s=miss[n++]; return s!=null?{r:real[0].c.r,s}:{r:real[0].c.r}})}
   for(const hi of [false,true]){const st=real.map(x=>(x.c.r===1&&hi?14:x.c.r)-x.k); if(st.every(v=>v===st[0]))
     return m.cards.map((c,k)=>{if(c.r!==0)return null; const p=st[0]+k; return {r:p===14?1:p,s:real[0].c.s}})}
   return [];
