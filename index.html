@@ -1302,6 +1302,15 @@ function setPref(k,v){
   if(k==='table'){const m=document.querySelector('meta[name="theme-color"]'); if(m)m.content=THEME_COLOR[v]}
 }
 Object.keys(PREFS).forEach(k=>setPref(k,LS.get(PREFS[k].key,PREFS[k].cur)));
+// Pick up new versions of the game by itself: check every minute, and reload when nobody is mid-move or typing.
+(()=>{ let first=null, ready=false;
+  const sig=t=>{let h=0; for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0; return h};
+  const check=()=>fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{ if(!t)return; const h=sig(t);
+    if(first==null){first=h; return} if(h!==first)ready=true }).catch(()=>{});
+  const tryReload=()=>{ if(!ready||ui.drag||ui.busy||ui.sheet||(document.activeElement&&document.activeElement.tagName==='INPUT'))return; location.reload() };
+  setTimeout(check,3000); setInterval(()=>{check(); tryReload()},60000);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){check(); setTimeout(tryReload,1500)} });
+})();
 addEventListener('resize',()=>{ clearTimeout(window.__rz); window.__rz=setTimeout(()=>{ if(!ui.drag)render() },120) });
 
 /* ---------- taps ---------- */
