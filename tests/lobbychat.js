@@ -1,0 +1,21 @@
+const { chromium, devices } = require('playwright');
+(async () => {
+  const URL = process.argv[2] || 'http://localhost:4173';
+  const b = await chromium.launch(); const errs = [];
+  const mk = async d => { const p = await (await b.newContext(devices[d])).newPage(); p.on('pageerror', e => errs.push(e.message)); return p; };
+  const host = await mk('iPhone 13'); await host.goto(URL); await host.fill('#name', 'Dustin'); await host.click('[data-act=create]'); await host.waitForTimeout(1000);
+  await host.screenshot({ path: 'shots/lobbychat-empty.png' });
+  const code = await host.evaluate(() => V.code);
+  const g = await mk('iPhone SE'); await g.goto(URL + '/?g=' + code); await g.waitForTimeout(1000); await g.fill('#name', 'Areej'); await g.click('[data-act=join]'); await g.waitForTimeout(1200);
+  await g.click('.lchat'); await g.waitForTimeout(300); await g.click('#chatbox'); await g.keyboard.type('Hi! Ready when you are'); await g.keyboard.press('Enter'); await g.waitForTimeout(600);
+  await g.mouse.click(160, 30); await g.waitForTimeout(300);
+  await host.waitForTimeout(2500);
+  const hostSees = await host.$$eval('.lchat .lm', x => x.map(e => e.textContent));
+  const badge = await host.$$eval('.lchat .badge', x => x.map(e => e.textContent));
+  await host.screenshot({ path: 'shots/lobbychat-msg.png' });
+  await host.click('.lchat'); await host.waitForTimeout(300); await host.click('#chatbox'); await host.keyboard.type('Dealing in a sec'); await host.keyboard.press('Enter'); await host.waitForTimeout(2500);
+  const gSees = await g.$$eval('.lchat .lm', x => x.map(e => e.textContent));
+  await g.screenshot({ path: 'shots/lobbychat-guest.png' });
+  console.log('host sees in table:', hostSees, '| unread badge:', badge, '| guest sees:', gSees, '| code chip:', await host.textContent('.codechip'), errs);
+  await b.close();
+})();

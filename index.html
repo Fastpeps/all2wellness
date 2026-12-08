@@ -441,6 +441,14 @@ button.big{min-height:56px;font-size:18px;border-radius:16px}
 .lseat.add .seat-empty i{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:var(--brass2);color:var(--ink);font:800 15px/20px var(--body);font-style:normal}
 .lseat .rm{right:4px;top:-6px}
 .invite{min-height:52px;font-size:17px}
+.invrow{display:flex;gap:8px}.invrow .invite{flex:1}
+.codechip{flex:none;min-height:52px;padding:0 16px;font:800 20px var(--display);letter-spacing:.12em;color:var(--brass2)}.codechip span{font-size:14px;opacity:.7;letter-spacing:0}
+.lchat{position:relative;width:62%;height:56%;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:5px;background:none;box-shadow:none;border:0;padding:0;min-height:0;overflow:hidden}
+.lchat .lm{display:flex;align-items:center;gap:6px;min-width:0;animation:pop2 .25s}
+.lchat .lm .avatar{width:24px;height:24px;flex:none}
+.lchat .lm>span[dir]{font-size:13px;font-weight:600;color:var(--ivory);background:rgba(0,0,0,.3);border-radius:12px;padding:3px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:left}
+.lchat .lmicon{align-self:center;opacity:.35}.lchat .lmicon svg{width:46px;height:46px;fill:var(--brass2)}
+.lchat .badge{position:absolute;top:4px;right:18%}
 .rules-mini{display:flex;justify-content:center;align-items:center;gap:8px}
 .rules-mini span{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:14px;color:var(--muted)}
 .rules-mini b{color:var(--brass2);font-family:var(--display)}
@@ -1074,8 +1082,8 @@ function lobbyHTML(){
       :`<div class="lseat empty" style="${st}"><span class="seat-empty"></span></div>`}).join('');
   return `<div class="screen lobby">
     <div class="ltop"><button class="ghost back" data-act="leave" aria-label="Leave">‹</button><span class="pc">${n}/5</span></div>
-    <div class="round"><div class="oval"><button class="codebtn" data-act="copy" aria-label="Copy invite link"><span class="code">${esc(V.code)}</span><span class="cp">⧉</span></button></div>${seats}</div>
-    <button class="ghost invite" data-act="share">📨 ${ARABIC?'ادعُ':'Invite'}</button>
+    <div class="round"><div class="oval"><button class="lchat" data-act="sheet" data-s="chat" aria-label="Chat">${V.chat.length?V.chat.slice(-3).map(m=>`<span class="lm">${avatarEl(V.players[m.from]?V.players[m.from].avatar:[0,0])}<span dir="auto">${esc(m.text)}</span></span>`).join(''):`<span class="lmicon"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-5 4v-4H5a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg></span>`}${ui.unread?`<span class="badge">${ui.unread}</span>`:''}</button></div>${seats}</div>
+    <div class="invrow"><button class="ghost invite" data-act="share">📨 ${ARABIC?'ادعُ':'Invite'}</button><button class="ghost codechip" data-act="copy" aria-label="Copy invite link">${esc(V.code)} <span>⧉</span></button></div>
     <div class="rules-mini"><button class="rset" data-act="sheet" data-s="settings" aria-label="Game settings"><span>🔁 <b>${V.settings.rounds?V.settings.rounds:'∞'}</b></span><span><b>${V.settings.open}</b> ⬇︎</span><span><b>−${V.settings.win}</b> 🏁</span><span><b>${V.settings.notDown}</b> ✋</span>${V.isHost?'<i class="gear">⚙︎</i>':''}</button><button class="ghost q" data-act="sheet" data-s="rules" aria-label="Rules">?</button></div>
     ${V.isHost?`<button class="big" data-act="start" ${n<2?'disabled':''}>${n<2?'…':(ARABIC?'وزّع الورق':'Deal')}</button>`:`<div class="wait">${avatarEl(V.players[0].avatar)}<span class="dots"><i></i><i></i><i></i></span></div>`}
     <div class="status err">${esc(ui.err)}</div>
