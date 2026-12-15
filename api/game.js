@@ -95,7 +95,9 @@ module.exports = async function handler(req, res) {
         case 'game': E.setGame(g, b.pid, b.kind); break;
         case 'again': E.again(g, b.pid); break;
         case 'draw': E.draw(g, b.pid); break;
-        case 'take': E.take(g, b.pid); break;
+        case 'take': E.take(g, b.pid, b.depth); break;
+        case 'bid': E.bid(g, b.pid, b.n); break;
+        case 'play': E.play(g, b.pid, b.id); break;
         case 'putback': E.putback(g, b.pid); break;
         case 'lay': E.lay(g, b.pid, b.groups); break;
         case 'add': E.add(g, b.pid, b.meld, b.ids, b.side === 'lo' ? 'lo' : 'hi', b.mid); break;

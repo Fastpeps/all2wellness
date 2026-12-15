@@ -2,7 +2,7 @@ import os
 import json,sys,urllib.request,os
 root=os.path.dirname(os.path.abspath(__file__)); T='team_FTMfi6ROBtWLXVRGzGjKmHLD'
 files=[]
-for f in ['index.html','rules.js','engine.js','api/game.js','avatar-options.js','characters.js','manifest.json']:
+for f in ['index.html','rules.js','engine.js','spades.js','api/game.js','avatar-options.js','characters.js','manifest.json']:
     files.append({'file':f,'data':open(os.path.join(root,f),encoding='utf-8').read(),'encoding':'utf-8'})
 import base64
 for f in ['icon-180.png','icon-512.png']:

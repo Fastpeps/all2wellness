@@ -450,7 +450,52 @@ button.big{min-height:56px;font-size:18px;border-radius:16px}
 .lchat .lmicon{align-self:center;opacity:.35}.lchat .lmicon svg{width:46px;height:46px;fill:var(--brass2)}
 .lchat .badge{position:absolute;top:4px;right:18%}
 .rules-mini{display:flex;justify-content:center;align-items:center;gap:8px}
+.discwrap{display:flex;align-items:flex-start}
+.spr{position:relative;align-self:stretch;flex:none}
+.piles:has(.discwrap.wide){flex-wrap:wrap;row-gap:10px}
+.discwrap.wide{flex-basis:100%;justify-content:center}
+.spr .sp{position:absolute;top:0;padding:0;margin:0;background:none;border:0;box-shadow:none;min-height:0;border-radius:6px}
+.spr .sp .c{display:block;box-shadow:-2px 0 6px rgba(0,0,0,.35)}
+.spr .sp.pick .c,.discwrap.pick .pile .c{transform:translateY(-10px);box-shadow:0 0 0 2px var(--brass2),0 0 14px rgba(243,220,154,.7)}
+.spr .sp .c,.discwrap .pile .c{transition:transform .15s}
 .gpick{display:flex;gap:8px;justify-content:center}
+.gpick.n3 button{font-size:15px;gap:6px;padding:0 8px}
+/* Spades: partner across the top, opponents left and right, the trick in the middle */
+.mid.spd{position:relative;display:block;padding:0;overflow:hidden}
+.spd .sseat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;box-shadow:none;padding:0;min-height:0;color:var(--text);font-size:12px;font-weight:600;z-index:2;max-width:31%}
+.spd .sseat .avatar{width:46px;height:46px}
+.spd .sseat.turn .avatar{box-shadow:0 0 0 3px var(--brass2),0 0 22px 6px rgba(243,220,154,.8);animation:pulse 1.2s infinite}
+.spd .sseat .nm{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spd .sseat .bidc{font:800 12px var(--display);color:var(--brass2);background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:1px 8px;min-width:36px;text-align:center}
+.spd .sseat .bidc.wait{color:var(--muted)}
+.spd .sseat.mate .bidc{border-color:var(--brass)}
+.spd .sseat .bubble{top:50px;left:50%;right:auto;transform:translateX(-50%)}
+.spd .s-t{top:10px;left:50%;transform:translateX(-50%)}
+.spd .s-l{left:8px;top:44%;transform:translateY(-50%)}
+.spd .s-r{right:8px;top:44%;transform:translateY(-50%)}
+.spd .teams{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;gap:8px;z-index:2;pointer-events:none}
+.spd .teams span{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:3px 10px;font-size:13px;color:var(--muted);white-space:nowrap}
+.spd .teams b{color:var(--brass2);font-family:var(--display);font-size:15px}
+.spd .teams .us{border-color:var(--brass)}
+.spd .trk{position:absolute;left:50%;top:46%;width:0;height:0}
+.spd .tc{position:absolute;width:62px;height:88px;margin:-44px 0 0 -31px;transition:transform .25s}
+.spd .tc .c{width:62px;height:88px;position:static}
+.spd .tc.k0{transform:translate(0,46px)}.spd .tc.k1{transform:translate(-50px,0) rotate(-8deg)}.spd .tc.k2{transform:translate(0,-46px)}.spd .tc.k3{transform:translate(50px,0) rotate(8deg)}
+.spd .tc.in{animation:tcIn .32s cubic-bezier(.2,.8,.3,1)}
+.spd .tc.k0.in{--fx:0px;--fy:180px}.spd .tc.k1.in{--fx:-160px;--fy:0px}.spd .tc.k2.in{--fx:0px;--fy:-180px}.spd .tc.k3.in{--fx:160px;--fy:0px}
+@keyframes tcIn{from{translate:var(--fx) var(--fy);opacity:.3}}
+.spd .tc.win .c{box-shadow:0 0 0 3px var(--brass2),0 0 18px rgba(243,220,154,.9)}
+.spd .bidp{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);background:rgba(10,20,16,.92);border:1px solid var(--brass);border-radius:18px;padding:12px;z-index:5;box-shadow:0 10px 30px rgba(0,0,0,.5);width:min(300px,84%)}
+.spd .bidp .bq{text-align:center;font:700 16px var(--display);color:var(--brass2);margin-bottom:8px}
+.spd .bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.spd .bgrid button{min-height:42px;padding:0;font:800 17px var(--display);border-radius:12px}
+.spd .bgrid button.nil{grid-column:span 2;font-size:15px}
+.spd .bgrid button.sug{box-shadow:0 0 0 2px var(--brass2)}
+.hand .c.no{filter:brightness(.62) saturate(.6)}
+.spd-end .tm{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.spd-end .tm.us{border-color:var(--brass)}
+.spd-end .tm h3{margin:0 0 4px;font:700 15px var(--display);color:var(--brass2);display:flex;justify-content:space-between}
+.spd-end .tm .ln{font-size:13px;color:var(--muted);line-height:1.6}
 .gpick button{flex:1;max-width:170px;min-height:52px;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 12px;border-radius:16px;font:800 17px var(--display);color:var(--muted);background:rgba(0,0,0,.25);border:1.5px solid var(--line);box-shadow:none}
 .gpick button.on{color:#1b130a;background:linear-gradient(180deg,var(--brass2),var(--brass));border-color:transparent;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .gpick button:disabled:not(.on){opacity:.55}
@@ -631,8 +676,12 @@ function applyMood(a,m){a=AO.fix(a); a[1]=m; return a}
 function moodOf(a){return AO.fix(a)[1]}
 // Which game the table is playing. Hand: lowest score wins. Rummy: highest score wins.
 const isRummy=()=>V&&V.kind==='rummy';
-const GAME_NAMES={hand:['Hand','هاند'],rummy:['Rummy','ريمي']};
-function leader(){ if(!V||!V.history.length)return -1; const s=V.players.map(p=>p.score), m=isRummy()?Math.max(...s):Math.min(...s); return s.filter(x=>x===m).length===1?s.indexOf(m):-1 }
+const isSpades=()=>V&&V.kind==='spades';
+// Games shown in the waiting room's picker. Spades is added once it has been tested on phones.
+const PICKABLE=['hand','rummy'];
+const highWins=()=>V&&(V.kind==='rummy'||V.kind==='spades');
+const GAME_NAMES={hand:['Hand','هاند'],rummy:['Rummy 500','ريمي ٥٠٠'],spades:['Spades','سبيدز']};
+function leader(){ if(!V||!V.history.length)return -1; const s=V.players.map(p=>p.score), m=highWins()?Math.max(...s):Math.min(...s); return s.filter(x=>x===m).length===1?s.indexOf(m):-1 }
 function avatarEl(a,cls,seat,count){
   let inner='', outer='', inner0='';
   if(seat!=null){
@@ -823,12 +872,19 @@ function accept(j){
   if(first){ui.order=[];ui.skip=new Set();ui.row2=new Set();sortHand('suit');splitRows();
     // reopening the same game in the same round: put my cards back exactly how I had arranged them
     const sv=LS.get('hand-arr',null); if(sv&&sv.code===j.code&&sv.round===j.round&&Array.isArray(sv.order)){const have=new Set(myHand.map(c=>c.id)); ui.order=sv.order.filter(id=>have.has(id)); ui.row2=new Set((sv.row2||[]).filter(id=>have.has(id))); ui.skip=new Set(sv.skip||[])}
-   ui.seenChat=Math.max(0,...j.chat.map(m=>m.id));ui.seenFx=Math.max(0,...j.fx.map(f=>f.id));ui.sel.clear();ui.staged=[]}
+   ui.newTrick=new Set(); ui.seenChat=Math.max(0,...j.chat.map(m=>m.id));ui.seenFx=Math.max(0,...j.fx.map(f=>f.id));ui.sel.clear();ui.staged=[]}
   else{
     const before=new Set(((old.players[old.me]||{}).hand||[]).map(c=>c.id));
     ui.newIds=new Set(myHand.filter(c=>!before.has(c.id)).map(c=>c.id));
     const BACK='<span class="c back"></span>';
-    if(old.phase==='play'&&j.round===old.round&&(j.phase==='play'||j.phase==='roundEnd'||j.phase==='over')){
+    if(j.spades&&old.spades&&j.round===old.round){
+      const a=old.spades.trick||[], b=j.spades.trick||[];
+      const fresh=b.length===4&&a.length===4&&a.map(t=>t.card.id).join()===b.map(t=>t.card.id).join()?[]:b.filter(t=>!a.some(x=>x.card.id===t.card.id));
+      ui.newTrick=new Set(fresh.map(t=>t.seat)); if(fresh.length)Snd.play('card');
+      if(b.length===4&&!(a.length===4&&fresh.length===0)&&fresh.length){const w=j.spades.trickWinner; setTimeout(()=>{Snd.play((w%2)===(j.me%2)?'lay':'tick')},450)}
+      if(j.phase==='play'&&j.turn===j.me&&(old.turn!==j.me||old.spades.stage!==j.spades.stage)){setTimeout(()=>{Snd.play('turn');banner(j.spades.stage==='bid'?(ARABIC?'دورك تطلب':'Your bid'):'Your turn')},fresh.length?500:150); if(navigator.vibrate)navigator.vibrate(60)}
+    }
+    if(!j.spades&&old.phase==='play'&&j.round===old.round&&(j.phase==='play'||j.phase==='roundEnd'||j.phase==='over')){
       const who=old.turn, moved=j.turn!==old.turn||j.phase==='roundEnd'||j.phase==='over';
       const mine=who===j.me, got=[...ui.newIds][0];
       const optSrc=()=>{const o=ui.opt; return o?{opt:1,...o.to,optEl:o.el}:null};
@@ -847,20 +903,20 @@ function accept(j){
     }
     // someone is down to their last card: everyone hears about it
     // "1 card left" is announced for other players only, and once per player per round
-    if(j.phase==='play'&&j.round===old.round)j.players.forEach((p,i)=>{const was=(old.players[i]||{}).count, key=j.round+':'+i; if(p.count===1&&was!==1&&i!==j.me&&!(ui.lastSaid||(ui.lastSaid=new Set())).has(key)){ui.lastSaid.add(key);
+    if(j.phase==='play'&&j.round===old.round&&!j.spades)j.players.forEach((p,i)=>{const was=(old.players[i]||{}).count, key=j.round+':'+i; if(p.count===1&&was!==1&&i!==j.me&&!(ui.lastSaid||(ui.lastSaid=new Set())).has(key)){ui.lastSaid.add(key);
       const nm=i===j.me?(ARABIC?'باقي لك ورقة وحدة!':'You have 1 card left!'):`${p.name.replace(/^Bot /,'')}: ${ARABIC?'باقي ورقة وحدة!':'1 card left!'}`;
       setTimeout(()=>{Snd.play('last'); banner('🂠 '+nm,'last'); if(navigator.vibrate)navigator.vibrate([40,60,40])},700)}});
     if(j.phase==='over'&&old.phase!=='over'){
-      const r=j.result||{}, s=j.players.map(p=>p.score), m=Math.min(...s), champ=s.indexOf(m);
+      const r=j.result||{}, s=j.players.map(p=>p.score), m=j.kind==='hand'?Math.min(...s):Math.max(...s), champ=j.spades?(r.winner===j.me%2?j.me:-1):s.indexOf(m);
       if(r.hand)setTimeout(()=>handShow(r.winner),450);
       setTimeout(()=>{Snd.play(champ===j.me?'win':'hand'); confetti(); setTimeout(confetti,900)}, r.hand?4600:500);
     }
     if(j.phase==='roundEnd'&&old.phase!=='roundEnd'){
-      const r=j.result||{}, w=r.winner===j.me;
+      const r=j.result||{}, w=j.spades?((r.teams||[])[j.me%2]||{}).points>0:r.winner===j.me;
       if(r.hand){setTimeout(()=>handShow(r.winner),450)}
       else{setTimeout(()=>Snd.play(w?'win':'lose'),500); if(w)confetti()}
     }
-    if(j.phase==='play'&&old.phase!=='play'){ui.lastSaid=new Set(); Snd.play('deal'); ui.dealing=true; banner(j.settings.rounds&&j.round+1===j.settings.rounds?(ARABIC?'آخر جولة!':'Last round!'):'Round '+(j.round+1)); if(j.turn===j.me)setTimeout(()=>{Snd.play('turn');banner('Your turn')},1600)}
+    if(j.phase==='play'&&old.phase!=='play'){ui.lastSaid=new Set(); Snd.play('deal'); ui.dealing=true; banner(j.settings.rounds&&j.round+1===j.settings.rounds?(ARABIC?'آخر جولة!':'Last round!'):'Round '+(j.round+1)); if(j.turn===j.me&&!j.spades)setTimeout(()=>{Snd.play('turn');banner('Your turn')},1600)}
     if(j.round!==old.round||j.phase!==old.phase){ui.sel.clear();ui.staged=[]}
     // a fresh hand (new round, or I missed the moment it started): sort it by suit, aces high
     if(j.phase==='play'&&(old.phase!=='play'||j.round!==old.round||ui.newIds.size>=10)){ui.order=[];ui.row2=new Set();sortHand('suit');splitRows()}
@@ -1041,7 +1097,7 @@ function render(){
   const oldR2=$('.hand.r2'), r2h=oldR2?oldR2.offsetHeight:null;
   const oldEls=new Map(); document.querySelectorAll('.hand .c[data-id]').forEach(e=>oldEls.set(e.dataset.id,e));
   const sx=$('#strip'); if(sx)ui.stripX=sx.scrollLeft;
-  app.innerHTML=!V?homeHTML():V.phase==='lobby'?lobbyHTML():tableHTML();
+  app.innerHTML=!V?homeHTML():V.phase==='lobby'?lobbyHTML():isSpades()?spadesHTML():tableHTML();
   const stp=$('#strip'); if(stp){stp.scrollLeft=ui.stripX||0; const on=stp.querySelector('.on'); if(on){const l=on.offsetLeft-stp.offsetLeft, w=stp.clientWidth; if(ui.stripX==null||l<stp.scrollLeft+10||l+50>stp.scrollLeft+w-10)stp.scrollLeft=l-w/2+25}}
   if(!$('.sheet'))ui.shown=null;
   const sc2=$('.sheet:not(.anim) .scroll'); if(sc2&&st)sc2.scrollTop=st;
@@ -1095,9 +1151,9 @@ function lobbyHTML(){
     <div class="ltop"><button class="ghost back" data-act="leave" aria-label="Leave">‹</button><span class="pc">${n}/5</span></div>
     <div class="round"><div class="oval"><button class="lchat" data-act="sheet" data-s="chat" aria-label="Chat">${V.chat.length?V.chat.slice(-3).map(m=>`<span class="lm">${avatarEl(V.players[m.from]?V.players[m.from].avatar:[0,0])}<span dir="auto">${esc(m.text)}</span></span>`).join(''):`<span class="lmicon"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-5 4v-4H5a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg></span>`}${ui.unread?`<span class="badge">${ui.unread}</span>`:''}</button></div>${seats}</div>
     <div class="invrow"><button class="ghost invite" data-act="share">📨 ${ARABIC?'ادعُ':'Invite'}</button><button class="ghost codechip" data-act="copy" aria-label="Copy invite link">${esc(V.code)} <span>⧉</span></button></div>
-    <div class="gpick">${['hand','rummy'].map(k=>`<button class="${V.kind===k?'on':''}" data-act="game" data-k="${k}" ${V.isHost?'':'disabled'} aria-pressed="${V.kind===k}"><span class="gi"><i></i><i></i><i></i><b>${k==='hand'?'♥':'♣'}</b></span>${GAME_NAMES[k][ARABIC?1:0]}</button>`).join('')}</div>
-    <div class="rules-mini"><button class="rset" data-act="sheet" data-s="settings" aria-label="Game settings">${isRummy()?`<span>🎯 <b>${V.settings.target}</b></span>`:`<span>🔁 <b>${V.settings.rounds?V.settings.rounds:'∞'}</b></span><span><b>${V.settings.open}</b> ⬇︎</span><span><b>−${V.settings.win}</b> 🏁</span><span><b>${V.settings.notDown}</b> ✋</span>`}${V.isHost?'<i class="gear">⚙︎</i>':''}</button><button class="ghost q" data-act="sheet" data-s="rules" aria-label="Rules">?</button></div>
-    ${V.isHost?`<button class="big" data-act="start" ${n<2?'disabled':''}>${n<2?'…':(ARABIC?'وزّع الورق':'Deal')}</button>`:`<div class="wait">${avatarEl(V.players[0].avatar)}<span class="dots"><i></i><i></i><i></i></span></div>`}
+    <div class="gpick">${PICKABLE.map(k=>`<button class="${V.kind===k?'on':''}" data-act="game" data-k="${k}" ${V.isHost?'':'disabled'} aria-pressed="${V.kind===k}"><span class="gi"><i></i><i></i><i></i><b style="${k==='spades'?'color:#1b1b1b':''}">${k==='hand'?'♥':k==='rummy'?'♣':'♠'}</b></span>${GAME_NAMES[k][ARABIC?1:0]}</button>`).join('')}</div>
+    <div class="rules-mini"><button class="rset" data-act="sheet" data-s="settings" aria-label="Game settings">${highWins()?`<span>🎯 <b>${V.settings.target}</b></span>${isSpades()?`<span>👥 <b>2v2</b></span>`:''}`:`<span>🔁 <b>${V.settings.rounds?V.settings.rounds:'∞'}</b></span><span><b>${V.settings.open}</b> ⬇︎</span><span><b>−${V.settings.win}</b> 🏁</span><span><b>${V.settings.notDown}</b> ✋</span>`}${V.isHost?'<i class="gear">⚙︎</i>':''}</button><button class="ghost q" data-act="sheet" data-s="rules" aria-label="Rules">?</button></div>
+    ${V.isHost?`<button class="big" data-act="start" ${n<2&&!isSpades()?'disabled':''}>${n<2&&!isSpades()?'…':(ARABIC?'وزّع الورق':'Deal')}</button>`:`<div class="wait">${avatarEl(V.players[0].avatar)}<span class="dots"><i></i><i></i><i></i></span></div>`}
     <div class="status err">${esc(ui.err)}</div>
   </div>${sheetHTML()}`;
 }
@@ -1178,17 +1234,15 @@ function tableHTML(){
   if(!actions)actions='<button class="act ph" disabled tabindex="-1" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><rect x="3" y="6" width="9" height="13" rx="2" transform="rotate(-10 7.5 12.5)"/><rect x="11" y="5" width="9" height="13" rx="2" transform="rotate(8 15.5 11.5)"/></svg><span>Lay down</span></button><button class="act ph" disabled tabindex="-1" aria-hidden="true"><svg class="bi" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M12 2v6m-3-3 3 3 3-3" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Discard</span></button>';
   const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches, fs=!!document.fullscreenElement;
   return `<div id="table">
-    <div class="topbar"><span class="title">Round ${V.round+1}${V.settings.rounds?'<small>/'+V.settings.rounds+'</small>':''}</span>
-      ${app?'':`<button class="ghost icon" data-act="full" aria-label="${fs?'Exit full screen':'Full screen'}"><svg viewBox="0 0 24 24">${fs?'<path d="M9 4v5H4V7h3V4zm6 0h2v3h3v2h-5zM4 15h5v5H7v-3H4zm11 0h5v2h-3v3h-2z"/>':'<path d="M4 9V4h5v2H6v3zm10-5h6v5h-2V6h-4zM4 15h2v3h3v2H4zm14 0h2v5h-5v-2h3z"/>'}</svg></button>`}
-      <button class="ghost icon" data-act="mute" aria-label="${Snd.muted?'Sound on':'Mute'}"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/>${Snd.muted?'<path d="M16 9l5 6m0-6l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>':'<path d="M16 8.5a5 5 0 010 7M18.5 6a8.500 8.500 0 010 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'}</svg></button>
-      <button class="ghost icon" data-act="sheet" data-s="scores" aria-label="Scores"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 01-10 0zM3.500 5H6v2.500A2.500 2.500 0 013.500 5zm17 0H18v2.500A2.500 2.500 0 0020.500 5zM11 13.500h2V17h3v2.500H8V17h3z"/></svg></button>
-      <button class="ghost icon" data-act="sheet" data-s="chat" aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-5 4v-4H5a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg>${ui.unread?`<span class="badge">${ui.unread}</span>`:''}</button>
-      <button class="ghost icon mn" data-act="sheet" data-s="menu" aria-label="Menu">${isLand()&&ui.unread?`<span class="badge">${ui.unread}</span>`:''}<svg viewBox="0 0 24 24"><rect x="4" y="5.500" width="16" height="2.600" rx="1.300"/><rect x="4" y="10.700" width="16" height="2.600" rx="1.300"/><rect x="4" y="15.900" width="16" height="2.600" rx="1.300"/></svg></button></div>
+    ${topbarHTML()}
     <div class="mid ${playing?'playing':''} ${POS.includes('l')?'has-l':''} ${POS.some(x=>x==='t'||x==='a')?'has-t':''}"><div class="seats">${seats}</div>
       <div class="tbl" data-c="${counts}"><div class="zm ft" data-fit="1">${zoneHTML('t')}</div><div class="zm fa" data-fit="1">${zoneHTML('a')}</div><div class="zm fb" data-fit="1">${zoneHTML('b')}</div>
       <div class="piles">
         <button class="pile ${myTurn&&!V.drew?'go':''} ${myTurn&&!V.drew&&!ui.knowsDraw?'hint':''}" data-act="draw" aria-label="Draw from deck">${V.deckCount?'<span class="c back"></span>':cardHTML(null)}<span class="cnt">${V.deckCount}</span></button>
-        <button class="pile ${myTurn&&!V.drew&&V.top&&!V.noTake?'go':''}" data-act="take" aria-label="Take discard">${cardHTML(V.top)}</button>
+        ${isRummy()&&V.pile&&V.pile.length>1?(()=>{const deep=V.pile.slice(0,-1), n=deep.length, W=Math.min(innerWidth,520), wide=n*17>W-190, avail=wide?W-110:W-190, st=Math.max(12,Math.min(20,avail/n));
+          return `<div class="discwrap ${wide?'wide':''} ${ui.dig!=null?'pick':''}"><div class="spr" style="width:${(n*st).toFixed(1)}px">${deep.map((c,k)=>`<button class="sp ${ui.dig!=null&&n-k<=ui.dig?'pick':''}" data-act="dig" data-d="${n-k}" style="left:${(k*st).toFixed(1)}px;z-index:${k}" aria-label="Take this card and every card on top of it">${cardHTML(c)}</button>`).join('')}</div>
+          <button class="pile ${myTurn&&!V.drew&&V.top&&!V.noTake?'go':''}" data-act="take" aria-label="Take discard" style="z-index:${n+1}">${cardHTML(V.top)}</button></div>`})()
+        :`<button class="pile ${myTurn&&!V.drew&&V.top&&!V.noTake?'go':''}" data-act="take" aria-label="Take discard">${cardHTML(V.top)}</button>`}
       </div>
       <div class="zm fm" data-fit="1">${zoneHTML('m')}</div></div></div>
     <div class="bottom">
@@ -1198,6 +1252,66 @@ function tableHTML(){
       ${isLand()?`<div class="actions">${actions}</div>`:''}
     </div>
   </div>${V.phase==='roundEnd'&&!ui.sheet?roundEndHTML():V.phase==='over'&&!ui.sheet?overHTML():''}${sheetHTML()}`;
+}
+// Spades table. Seats go round clockwise from me: left opponent, my partner across the top, right opponent.
+function spadesHTML(){
+  const P=V.players, S=V.spades, I=P[V.me], playing=V.phase==='play', myTurn=playing&&V.turn===V.me;
+  const bidding=playing&&S.stage==='bid', canPlay=myTurn&&S.stage==='trick', legal=new Set(S.legal||[]);
+  const usT=V.me%2, short=s=>esc(String(s).replace(/^Bot /,''));
+  const chip=i=>{const b=S.bids[i]; return b==null?`<span class="bidc wait">${bidding&&V.turn===i?'…':'–'}</span>`:`<span class="bidc">${S.tricks[i]}/${b===0?(ARABIC?'صفر':'Nil'):b}</span>`};
+  const seats=[1,2,3].map(k=>{const i=(V.me+k)%4, p=P[i], pos=['l','t','r'][k-1];
+    return `<button class="sseat s-${pos} ${playing&&V.turn===i?'turn':''} ${k===2?'mate':''}" data-seat="${i}" data-act="target" data-i="${i}" aria-label="${esc(p.name)}${k===2?', your partner':''}">${avatarEl(p.avatar,'',i,p.count)}<span class="nm"><bdi>${short(p.name)}</bdi>${k===2?' 🤝':''}</span>${chip(i)}${bubbleHTML(i)}</button>`}).join('');
+  const T=S.teams||[{score:0,bags:0},{score:0,bags:0}];
+  const teams=`<div class="teams"><span class="us">${ARABIC?'نحن':'Us'} <b>${fmt(T[usT].score)}</b> · 🎒${T[usT].bags}</span><span>${ARABIC?'هم':'Them'} <b>${fmt(T[1-usT].score)}</b> · 🎒${T[1-usT].bags}</span></div>`;
+  const trick=(S.trick||[]).map((t,n)=>{const k=(t.seat-V.me+4)%4; return `<div class="tc k${k} ${ui.newTrick&&ui.newTrick.has(t.seat)?'in':''} ${S.trick.length===4&&S.trickWinner===t.seat?'win':''}" style="z-index:${n+1}">${cardHTML(t.card)}</div>`}).join('');
+  // bid panel: 0 is Nil. The suggested bid (from my high cards and spades) is outlined.
+  const sug=bidHint(I.hand||[]);
+  const bidp=bidding&&myTurn?`<div class="bidp"><div class="bq">${ARABIC?'كم لمّة بتاخذ؟':'How many tricks will you take?'}</div><div class="bgrid">
+    <button class="ghost nil" data-act="bid" data-n="0">${ARABIC?'صفر':'Nil'}</button>${Array.from({length:13},(_,k)=>k+1).map(n=>`<button class="ghost ${n===sug?'sug':''}" data-act="bid" data-n="${n}">${n}</button>`).join('')}</div></div>`:'';
+  const cards=handOrder(), G=handGeom(Math.max(1,cards.length));
+  const hand=`<div class="hands"><div class="hand r1 ${G.step<G.cw*.56?'tight':''}" data-row="1" style="--cw:${G.cw}px;width:${G.W.toFixed(1)}px;height:${G.ch+30}px" data-step="${G.step}">${cards.map((c,x)=>{const t=x-(cards.length-1)/2;
+    return cardHTML(c,(ui.sel.has(c.id)?'sel ':'')+(canPlay&&!legal.has(c.id)?'no ':'')+(ui.newIds.has(c.id)||ui.dealing?'new ':'')+(ui.dealing?'dl ':''),`data-act="card" data-id="${c.id}" style="left:${(x*G.step).toFixed(1)}px;--r:${(t*.7).toFixed(1)}deg;--y:${(t*t*.12).toFixed(1)}px;${ui.dealing?`animation-delay:${x*45}ms`:''}"`)}).join('')}</div></div>`;
+  const selOK=canPlay&&ui.sel.size===1&&legal.has([...ui.sel][0]);
+  const actions=canPlay?`<button class="act lay" data-act="playcard" ${selOK?'':'disabled'}><svg class="bi" viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="14" rx="2"/><path d="M12 22v-3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${ARABIC?'العب':'Play'}</span></button>`:'';
+  const status=ui.err?ui.err:V.phase!=='play'?V.last:bidding?(myTurn?(ARABIC?'دورك: قدّم طلبك':'Your turn: bid'):(ARABIC?'المزايدة…':'Bidding…')):myTurn?(S.trick.length===4||!S.trick.length?(ARABIC?'دورك: ابدأ اللمّة':'Your turn: lead a card'):(ARABIC?'دورك: العب ورقة':'Your turn: play a card')):V.last;
+  return `<div id="table">
+    ${topbarHTML()}
+    <div class="mid spd ${playing?'playing':''}">${seats}<div class="trk">${trick}</div>${bidp}${teams}</div>
+    <div class="bottom">
+      <div class="status ${ui.err?'err':''}">${esc(status)}</div>
+      <div class="mebar"><div class="me ${myTurn?'turn':''}" data-seat="${V.me}" data-act="sheet" data-s="me" aria-label="Change your look or mood">${avatarEl(I.avatar,'',V.me)}<span><bdi>${esc(I.name)}</bdi> · <bdi class="sc">${S.bids[V.me]==null?'–':S.tricks[V.me]+'/'+(S.bids[V.me]===0?(ARABIC?'صفر':'Nil'):S.bids[V.me])}</bdi></span>${bubbleHTML(V.me)}</div><div class="actions">${actions}</div></div>
+      ${hand}
+    </div>
+  </div>${V.phase==='roundEnd'&&!ui.sheet?spadesEndHTML(false):V.phase==='over'&&!ui.sheet?spadesEndHTML(true):''}${sheetHTML()}`;
+}
+// A starting bid to suggest: high cards and long spades, the same way the bots count.
+function bidHint(hand){
+  const rk=c=>c.r===1?14:c.r; let est=0;
+  [0,1,2,3].forEach(s=>{const cs=hand.filter(c=>c.s===s), rs=cs.map(rk);
+    if(s===0){est+=rs.filter(r=>r>=12).length; est+=Math.max(0,cs.length-3)*.8}
+    else{if(rs.includes(14))est+=1; if(rs.includes(13)&&cs.length>=2&&cs.length<=5)est+=.7; if(cs.length<=1&&hand.filter(c=>c.s===0).length>=3)est+=.5}});
+  return Math.max(1,Math.min(13,Math.round(est)));
+}
+// End of a Spades round (or the game): each team's bid, tricks, points and bags, then the running scores.
+function spadesEndHTML(over){
+  const P=V.players, S=V.spades, r=V.result||{}, usT=V.me%2, nm=i=>esc(P[i].name.replace(/^Bot /,''));
+  const team=t=>{const x=(r.teams||[])[t]||{}, T=S.teams[t];
+    return `<div class="tm ${t===usT?'us':''}"><h3><span>${t===usT?(ARABIC?'نحن':'Us'):(ARABIC?'هم':'Them')}: ${nm(t)} & ${nm(t+2)}</span><span>${fmt(T.score)}</span></h3><div class="ln">
+      ${ARABIC?'الطلب':'Bid'} ${x.bid||0} · ${ARABIC?'أخذوا':'Took'} ${x.took||0}${(x.nil||[]).map(n=>` · ${nm(n.seat)} Nil ${n.ok?'✓ +100':'✗ −100'}`).join('')}<br>
+      ${ARABIC?'هذه الجولة':'This round'} <b style="color:var(--text)">${fmt(x.points||0)}</b> · 🎒 +${x.bags||0}${x.bagPenalty?' (10 bags −100)':''}</div></div>`};
+  const win=r.winner, title=over?(win===usT?(ARABIC?'🏆 فزنا!':'🏆 You win!'):(ARABIC?'خسرنا هالمرة':'They win this time')):(ARABIC?'انتهت الجولة':'Round over');
+  return `<div class="scrim"></div><div class="sheet full spd-end ${opening((over?'over':'end')+V.history.length)}"><h2>${title}</h2><div class="scroll">
+    ${team(usT)}${team(1-usT)}${scoreTable()}</div>
+    ${V.isHost?(over?`<button data-act="again">${ARABIC?'نلعب مرة ثانية':'Play again'}</button>`:'<button data-act="next">Deal next round</button>'):`<div class="status">${over?(ARABIC?'ننتظر المضيف…':'Waiting for the host to start again…'):'Waiting for '+esc(P[0].name)+' to deal…'}</div>`}</div>`;
+}
+function topbarHTML(){
+  const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches, fs=!!document.fullscreenElement;
+  return `<div class="topbar"><span class="title">Round ${V.round+1}${V.settings.rounds?'<small>/'+V.settings.rounds+'</small>':''}</span>
+      ${app?'':`<button class="ghost icon" data-act="full" aria-label="${fs?'Exit full screen':'Full screen'}"><svg viewBox="0 0 24 24">${fs?'<path d="M9 4v5H4V7h3V4zm6 0h2v3h3v2h-5zM4 15h5v5H7v-3H4zm11 0h5v2h-3v3h-2z"/>':'<path d="M4 9V4h5v2H6v3zm10-5h6v5h-2V6h-4zM4 15h2v3h3v2H4zm14 0h2v5h-5v-2h3z"/>'}</svg></button>`}
+      <button class="ghost icon" data-act="mute" aria-label="${Snd.muted?'Sound on':'Mute'}"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/>${Snd.muted?'<path d="M16 9l5 6m0-6l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>':'<path d="M16 8.5a5 5 0 010 7M18.5 6a8.500 8.500 0 010 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'}</svg></button>
+      <button class="ghost icon" data-act="sheet" data-s="scores" aria-label="Scores"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 01-10 0zM3.500 5H6v2.500A2.500 2.500 0 013.500 5zm17 0H18v2.500A2.500 2.500 0 0020.500 5zM11 13.500h2V17h3v2.500H8V17h3z"/></svg></button>
+      <button class="ghost icon" data-act="sheet" data-s="chat" aria-label="Chat"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-5 4v-4H5a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg>${ui.unread?`<span class="badge">${ui.unread}</span>`:''}</button>
+      <button class="ghost icon mn" data-act="sheet" data-s="menu" aria-label="Menu">${isLand()&&ui.unread?`<span class="badge">${ui.unread}</span>`:''}<svg viewBox="0 0 24 24"><rect x="4" y="5.500" width="16" height="2.600" rx="1.300"/><rect x="4" y="10.700" width="16" height="2.600" rx="1.300"/><rect x="4" y="15.900" width="16" height="2.600" rx="1.300"/></svg></button></div>`;
 }
 // Try each arrangement: everyone's groups above the piles, or split left and right of them (each split point).
 // Keep the one that gives the biggest cards; remembered per table state and screen size.
@@ -1231,14 +1345,15 @@ function fitCards(raw){
 function bubbleHTML(i){const b=ui.bubbles[i]; if(!b||b.until<Date.now())return ''; return `<span class="bubble"><span dir="auto">${esc(b.m.text)}</span>${b.m.tr?`<small dir="auto">${esc(b.m.tr)}</small>`:''}</span>`}
 const fmt=n=>n<0?'−'+Math.abs(n):String(n);
 function scoreTable(){
+  if(isSpades()){const u=V.me%2, T=V.spades.teams; return `<div class="scroll"><table><thead><tr><th>Round</th><th>${ARABIC?'نحن':'Us'}</th><th>${ARABIC?'هم':'Them'}</th></tr></thead><tbody>${V.history.map((r,n)=>`<tr><td>${n+1}</td><td>${fmt(r[u])}</td><td>${fmt(r[1-u])}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td>${fmt(T[u].score)}</td><td>${fmt(T[1-u].score)}</td></tr></tfoot></table></div>`}
   const P=V.players, lead=leader();
   return `<div class="scroll"><table><thead><tr><th>Round</th>${P.map(p=>`<th>${esc(p.name.replace(/^Bot /,''))}</th>`).join('')}</tr></thead><tbody>${V.history.map((r,n)=>`<tr><td>${n+1}</td>${r.map(x=>`<td style="${(isRummy()?x>0:x<0)?'color:var(--brass2);font-weight:700':''}">${fmt(x)}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>Total</td>${P.map((p,i)=>`<td>${i===lead?'👑 ':''}${fmt(p.score)}</td>`).join('')}</tr></tfoot></table></div>`;
 }
 function roundEndHTML(){
   const r=V.result, P=V.players;
-  const title=r.winner<0?'Round over: the deck ran out':`<span style="display:inline-flex;vertical-align:middle;margin-right:8px">${avatarEl(P[r.winner].avatar)}</span>${esc(P[r.winner].name)}${r.hand?(isRummy()?' went Rummy! ×2':' called Hand! ×2'):' went out'}${isRummy()?' · +'+r.row[r.winner]:''}`;
+  const title=r.winner<0?(isRummy()?'Round over: the deck ran out':'Round over: the deck ran out'):`<span style="display:inline-flex;vertical-align:middle;margin-right:8px">${avatarEl(P[r.winner].avatar)}</span>${esc(P[r.winner].name)}${r.hand?(isRummy()?' went Rummy! ×2':' called Hand! ×2'):' went out'}`;
   return `<div class="scrim"></div><div class="sheet full ${opening('end'+V.round)}"><h2>${title}</h2><div class="scroll">
-    ${P.map((p,i)=>i===r.winner||r.winner<0?'':`<div style="margin-bottom:8px"><div class="sub">${esc(p.name)} · ${isRummy()?'cards left · <b style="color:var(--text)">'+(r.left?r.left[i]:0)+'</b>':(p.opened?'cards left':'never laid down')+' · <b style="color:var(--text)">+'+r.row[i]+'</b>'}</div>${p.hand&&p.hand.length?`<div class="res"><div class="meld" style="display:inline-flex">${p.hand.slice().sort((a,b)=>(a.r===1?14:a.r||99)-(b.r===1?14:b.r||99)).map(c=>cardHTML(c)).join('')}</div></div>`:''}</div>`).join('')}
+    ${isRummy()?P.map((p,i)=>`<div style="margin-bottom:8px"><div class="sub">${esc(p.name)} · ${ARABIC?'نزّل':'laid'} <b style="color:var(--text)">+${r.laid[i]}</b> · ${ARABIC?'باقي':'in hand'} <b style="color:var(--text)">−${r.left[i]}</b> = <b style="color:var(--brass2)">${fmt(r.row[i])}</b></div>${p.hand&&p.hand.length?`<div class="res"><div class="meld" style="display:inline-flex">${p.hand.slice().sort((a,b)=>(a.r===1?14:a.r||99)-(b.r===1?14:b.r||99)).map(c=>cardHTML(c)).join('')}</div></div>`:''}</div>`).join(''):P.map((p,i)=>i===r.winner||r.winner<0?'':`<div style="margin-bottom:8px"><div class="sub">${esc(p.name)} · ${isRummy()?'cards left · <b style="color:var(--text)">'+(r.left?r.left[i]:0)+'</b>':(p.opened?'cards left':'never laid down')+' · <b style="color:var(--text)">+'+r.row[i]+'</b>'}</div>${p.hand&&p.hand.length?`<div class="res"><div class="meld" style="display:inline-flex">${p.hand.slice().sort((a,b)=>(a.r===1?14:a.r||99)-(b.r===1?14:b.r||99)).map(c=>cardHTML(c)).join('')}</div></div>`:''}</div>`).join('')}
     ${scoreTable()}</div>
     ${V.isHost?'<button data-act="next">Deal next round</button>':`<div class="status">Waiting for ${esc(P[0].name)} to deal…</div>`}</div>`;
 }
@@ -1271,8 +1386,8 @@ function sheetHTML(){
     <div class="chips">${PHRASES.map((p,i)=>`<button class="ghost" data-act="phrase" data-i="${i}" dir="auto">${esc(p[ARABIC?1:0])}</button>`).join('')}</div>
     <form class="row" data-form="chat"><input id="chatbox" maxlength="200" placeholder="Message…" autocomplete="off" dir="auto"><button style="flex:none">Send</button></form>`;
   if(ui.sheet==='settings'){const S=V.settings, h=V.isHost, row=(ico,lb,k,vals,f)=>`<div class="setrow"><div class="ico">${ico}</div><div><div class="lb">${lb}</div><div class="chiprow">${vals.map(v=>`<button class="ghost ${S[k]===v?'on':''}" data-act="rule" data-k="${k}" data-v="${v}" ${h?'':'disabled'}>${f(v)}</button>`).join('')}</div></div></div>`;
-    body=isRummy()?`<h2>⚙︎ ${ARABIC?'إعدادات اللعبة':'Game settings'}</h2><div class="scroll">
-      ${row('🎯',ARABIC?'نلعب حتى':'Play to','target',[100,200,300],v=>v)}
+    body=highWins()?`<h2>⚙︎ ${ARABIC?'إعدادات اللعبة':'Game settings'}</h2><div class="scroll">
+      ${row('🎯',ARABIC?'نلعب حتى':'Play to','target',[300,500],v=>v)}
       <div class="sub" style="text-align:center;margin-top:8px">${h?(ARABIC?'أعلى نقاط يفوز':'Highest score wins'):(ARABIC?'المضيف يختار الإعدادات':'The host picks the settings')}</div></div>`:`<h2>⚙︎ ${ARABIC?'إعدادات اللعبة':'Game settings'}</h2><div class="scroll">
       ${row('🔁',ARABIC?'عدد الجولات':'Rounds','rounds',[5,10,15,0],v=>v||'∞')}
       ${row('⬇︎',ARABIC?'نقاط أول نزلة':'Points needed to lay down first','open',[31,41,51,71],v=>v)}
@@ -1296,14 +1411,22 @@ function sheetHTML(){
     <button class="ghost" data-act="sheet" data-s="rules">How to play</button>
     <button class="ghost" data-act="share">Invite players</button>
     <button class="ghost" data-act="leave">Leave this game</button>`;
-  if(ui.sheet==='rules'&&isRummy())body=`<h2>How to play Rummy</h2><div class="scroll sub" style="font-size:14px;color:var(--text)">
-    <p>One deck, no jokers. Two players get 10 cards each, three or four get 7, five get 6.</p>
-    <p>On your turn: draw one card (deck or top discard), lay down groups if you can, then discard one card. You may keep a discard you took, but you can't throw it straight back.</p>
-    <p><b>Set:</b> 3 or 4 cards of the same rank. <b>Run:</b> 3 or more cards in a row in one suit. Ace can be low or high.</p>
-    <p><b>Making groups:</b> drag your cards so a set or run sits side by side and it lights up. <b>Lay down</b> puts the lit-up groups on the table. You can drag a card onto any group on the table at any time, yours or anyone's.</p>
-    <p>Go out by discarding your last card. You collect the points left in everyone else's hand: aces 1, face cards 10, the rest their number.</p>
-    <p><b>Rummy:</b> go out in one turn without having put anything down before. Your points are doubled.</p>
-    <p>First to ${V.settings.target} wins. Highest score wins.</p>
+  if(ui.sheet==='rules'&&isSpades())body=`<h2>How to play Spades</h2><div class="scroll sub" style="font-size:14px;color:var(--text)">
+    <p>Four players in two teams. Your partner sits across from you (🤝). Empty seats are filled with bots. Everyone gets 13 cards.</p>
+    <p><b>Bidding:</b> each player says how many tricks they think they will take. The outlined number is a suggestion. <b>Nil</b> means you bet you will take none at all.</p>
+    <p><b>Playing:</b> the player left of the dealer leads. Everyone must play the same suit as the first card if they can. If you can't, play anything, including a spade. The highest card of the suit led wins the trick, unless a spade was played: then the highest spade wins. Aces are high.</p>
+    <p>You can't lead a spade until someone has played one, unless you have only spades left.</p>
+    <p>Tap a card to pick it, tap it again (or Play) to play it. Cards you can't play are dimmed.</p>
+    <p><b>Scoring:</b> if your team takes at least what the two of you bid, you score 10 for each trick bid, plus 1 for each extra trick (a bag 🎒). Every 10 bags costs 100 points. If you take fewer than you bid, you lose 10 for each trick bid. Nil: +100 if that player takes no tricks, −100 if they take any.</p>
+    <p>First team to ${V.settings.target} wins. A team that falls to −200 loses.</p>
+    <p>Tap a player to throw something at them, or ring the bell if they are slow.</p></div>`;
+  else if(ui.sheet==='rules'&&isRummy())body=`<h2>How to play Rummy 500</h2><div class="scroll sub" style="font-size:14px;color:var(--text)">
+    <p>One deck, no jokers. Two players get 13 cards each; three or more get 7.</p>
+    <p>On your turn: draw one card from the deck, or take from the discards, then lay down groups if you can, then discard one card.</p>
+    <p><b>The discards are spread out</b> so you can see them all. Tap any card in the pile, then tap it again to take it along with every card on top of it. A card you dig out from under others must go into a group on the table that same turn; if you can't use it, put it back. The top card alone can be kept, but not thrown straight back.</p>
+    <p><b>Set:</b> 3 or 4 cards of the same rank. <b>Run:</b> 3 or more cards in a row in one suit. Ace can be low or high. You can drag a card onto any group on the table at any time, yours or anyone's.</p>
+    <p><b>Scoring:</b> when someone goes out, everyone scores the cards they put on the table this round, minus the cards still in their hand. Aces 15 (just 1 when used low in A-2-3), 10 to King 10, the rest their number.</p>
+    <p>First to ${V.settings.target} wins.</p>
     <p>Tap your own picture to change your mood. Tap another player to throw something at them, or ring the bell if they are slow.</p></div>`;
   else if(ui.sheet==='rules')body=`<h2>How to play</h2><div class="scroll sub" style="font-size:14px;color:var(--text)">
     <p>On your turn: draw one card (deck or top discard), lay down groups if you can, then discard one card.</p>
@@ -1399,12 +1522,20 @@ document.addEventListener('click',e=>{
   if(a==='putback'){ui.sel.clear(); return post({action:'putback'})}
   if(a==='target'){ui.target=+d.i; ui.sheet='throw'; return render()}
   if(a==='throw'){ui.sheet=null; return post({action:'throw',to:ui.target,item:d.item})}
+  if(a==='card'&&isSpades()){if(Date.now()<noClickUntil)return; const id=+d.id, S=V.spades, ok=V.turn===V.me&&S.stage==='trick'&&(S.legal||[]).includes(id);
+    if(ok&&ui.sel.has(id)){ui.sel.clear(); return post({action:'play',id})}
+    if(!ok&&V.turn===V.me&&S.stage==='trick'){ui.err=(S.trick.length&&S.trick.length<4)?(ARABIC?'لازم تلعب نفس النوع':'Follow suit if you can'):(ARABIC?'ما تقدر تبدأ بسبيد قبل ما ينكسر':'Spades are not broken yet'); Snd.play('err'); return render()}
+    ui.sel=new Set(ok||V.turn!==V.me?[id]:[]); return render()}
   if(a==='card'){if(Date.now()<noClickUntil)return; const id=+d.id, now=Date.now();
     if(ui.tap&&ui.tap.id===id&&now-ui.tap.t<420&&V.turn===V.me&&V.drew&&V.phase==='play'&&!ui.busy){ui.tap=null; return quickDiscard(id)}
     if(V.turn===V.me&&V.phase==='play'&&!V.drew)nudgePiles();
     ui.tap={id,t:now}; ui.sel.has(id)?ui.sel.delete(id):ui.sel.add(id); return render()}
   if(a==='grp'){ui.skip.has(d.k)?ui.skip.delete(d.k):ui.skip.add(d.k); return render()}
   if(a==='draw'){if(V.turn===V.me&&!V.drew&&!ui.busy){Snd.play('draw'); optFly('<span class="c back"></span>',rectOf('deck'),nextSlot()); return post({action:'draw'})} return}
+  if(a==='bid'){if(!isSpades()||V.turn!==V.me)return; return post({action:'bid',n:+d.n})}
+  if(a==='playcard'){const id=[...ui.sel][0]; if(id==null)return; ui.sel.clear(); return post({action:'play',id})}
+  if(a==='dig'){const dd=+d.d; if(!(V.turn===V.me&&!V.drew&&!V.noTake&&!ui.busy))return; if(ui.dig!==dd){ui.dig=dd; return render()} ui.dig=null; Snd.play('draw'); return post({action:'take',depth:dd})}
+  if(a!=='dig')ui.dig=null;
   if(a==='take'){if(V.turn===V.me&&!V.drew&&V.top&&!V.noTake&&!ui.busy){Snd.play('draw'); optFly(cardHTML(V.top),rectOf('disc'),nextSlot()); return post({action:'take'})} return}
   if(a==='lay'){const cards=handOrder(), two=!isLand(), r2=two?cards.filter(c=>ui.row2.has(c.id)):[], r1=two?cards.filter(c=>!ui.row2.has(c.id)):cards; const groups=handGroups(r1).concat(handGroups(r2)).filter(g=>!ui.skip.has(g.key)).map(g=>g.ids); if(!groups.length)return; ui.sel.clear(); return post({action:'lay',groups})}
   if(a==='discard'){const id=[...ui.sel][0]; if(ui.busy)return; return quickDiscard(id)}
