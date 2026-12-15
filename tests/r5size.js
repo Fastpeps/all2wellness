@@ -24,6 +24,7 @@ const c = (r, s, id) => ({ id, r, s });
     edit(code, g => {
       g.melds = [{ id: 91, owner: 1, type: 'run', cards: run(1, 7, 10), laid: '0:0' }, { id: 92, owner: 0, type: 'run', cards: [c(1, 2, id++)].concat(run(2, 2, 5)), laid: '0:0' },
         { id: 93, owner: 1, type: 'run', cards: run(1, 11, 13), laid: '0:0' }, { id: 94, owner: 0, type: 'run', cards: run(0, 8, 13), laid: '0:0' }, { id: 95, owner: 1, type: 'run', cards: run(3, 3, 9), laid: '0:0' }];
+      g.by = {}; g.melds.forEach(m => m.cards.forEach((c, k) => { g.by[c.id] = k === m.cards.length - 1 && m.id === 91 ? 0 : m.owner })); g.players[0].laid = 25; g.players[1].laid = 110;
       g.discard = [c(8, 2, id++), c(5, 1, id++), c(3, 0, id++), c(12, 2, id++), c(11, 3, id++)];
       g.players[0].hand = [c(2, 0, id++), c(9, 2, id++)]; g.botWait = 999999;
     });

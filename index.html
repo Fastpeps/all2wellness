@@ -483,6 +483,12 @@ button.big{min-height:56px;font-size:18px;border-radius:16px}
 @media (max-width:380px),(max-height:700px){.spd .tc,.spd .tc .c{width:54px!important;height:76px!important}.spd .tc{margin:-38px 0 0 -27px}.spd .tc.k0{transform:translate(0,40px)}.spd .tc.k2{transform:translate(0,-40px)}.spd .tc.k1{transform:translate(-44px,0) rotate(-8deg)}.spd .tc.k3{transform:translate(44px,0) rotate(8deg)}.spd .sseat .avatar{width:40px;height:40px}}
 .spd .tc{position:absolute;width:62px;height:88px;margin:-44px 0 0 -31px;transition:transform .25s}
 .spd .tc .c{width:62px;height:88px;position:static;display:block}
+.zm .meld .c .by,.res .meld .c .by,.meld .c .by{position:absolute;left:calc(var(--mw,44px)*.05);bottom:calc(var(--mw,44px)*-.15);width:calc(var(--mw,44px)*.32);height:calc(var(--mw,44px)*.32);min-width:10px;min-height:10px;border-radius:50%;color:#111;font:800 max(8px,calc(var(--mw,44px)*.21))/1 var(--body);z-index:2;display:flex;align-items:center;justify-content:center;letter-spacing:0;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.zm .meld:has(.by),.meld:has(.by){padding-bottom:calc(var(--mw,44px)*.2)}
+.lpw{display:block;margin-top:2px;line-height:1}
+.pdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.lp{display:inline-block;font:700 11px/1 var(--body);padding:2px 5px;border-radius:8px;border:1.5px solid;background:rgba(0,0,0,.35);color:#fff;vertical-align:middle}
+.spd .tcn{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 10px/1.2 var(--body);background:rgba(0,0,0,.72);color:#fff;padding:1px 5px;border-radius:6px;pointer-events:none}
 .spd .tc.k0{transform:translate(0,46px)}.spd .tc.k1{transform:translate(-50px,0) rotate(-8deg)}.spd .tc.k2{transform:translate(0,-46px)}.spd .tc.k3{transform:translate(50px,0) rotate(8deg)}
 .spd .tc.in{animation:tcIn .32s cubic-bezier(.2,.8,.3,1)}
 .spd .tc.k0.in{--fx:0px;--fy:180px}.spd .tc.k1.in{--fx:-160px;--fy:0px}.spd .tc.k2.in{--fx:0px;--fy:-180px}.spd .tc.k3.in{--fx:160px;--fy:0px}
@@ -825,8 +831,50 @@ const Snd=(()=>{
     if(b===4)ep(CC[bar][2]*2,t,1.6,.035);
     const m=CB[i]; if(m>0){tone(m,t,1.8,'sine',.05,.7,0,mus); tone(m*2.76,t,.6,'sine',.012,.7,0,mus)}
   }
-  const TRACKS=[{name:'Lo-fi',step:.4,play:lofi},{name:'Oud',step:.3,play:oud},{name:'Calm',step:.55,play:calm}];
-  let track=Math.min(TRACKS.length-1,Math.max(0,LS.get('hand-track',0)|0));
+  // Two longer songs, so the music doesn't repeat every few seconds.
+  const m2f=m=>440*Math.pow(2,(m-69)/12);
+  // A soft acoustic piano: a few overtones that fade at different speeds, plus a tiny felt-hammer tap.
+  function piano(m,t0,d,v){const c=ac(); if(!c)return; const f=m2f(m), t=c.currentTime+t0, g=c.createGain(), lp=c.createBiquadFilter();
+    lp.type='lowpass'; lp.frequency.setValueAtTime(Math.min(9000,f*9),t); lp.frequency.exponentialRampToValueAtTime(Math.max(400,f*2.2),t+d*.7);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(v,t+.004); g.gain.exponentialRampToValueAtTime(v*.4,t+.25); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    [[1,1],[2.003,.5],[3.009,.22],[4.02,.12],[5.04,.05]].forEach(([h,a])=>{const o=c.createOscillator(), og=c.createGain(); o.frequency.value=f*h; og.gain.value=a; o.connect(og); og.connect(lp); o.start(t); o.stop(t+d+.05)});
+    lp.connect(g); g.connect(mus); noise(t0,.012,v*.25,'bandpass',f*4,1,0,mus)}
+  // An upright bass: a round low note with a soft thump at the start.
+  function ubass(m,t0,d,v){const c=ac(); if(!c)return; const f=m2f(m), t=c.currentTime+t0, o=c.createOscillator(), o2=c.createOscillator(), lp=c.createBiquadFilter(), g=c.createGain();
+    o.type='triangle'; o.frequency.value=f; o2.frequency.value=f*2; const g2=c.createGain(); g2.gain.value=.25; o2.connect(g2); g2.connect(lp); o.connect(lp);
+    lp.type='lowpass'; lp.frequency.setValueAtTime(f*6,t); lp.frequency.exponentialRampToValueAtTime(f*2,t+.2);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(v,t+.01); g.gain.exponentialRampToValueAtTime(v*.5,t+.15); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+    lp.connect(g); g.connect(mus); o.start(t); o2.start(t); o.stop(t+d+.05); o2.stop(t+d+.05)}
+  const brush=(t,v)=>noise(t,.22,v,'bandpass',3800,.6,2200,mus);
+  const ride=(t,v)=>{noise(t,.4,v,'highpass',6500,.5,0,mus); tone(5200,t,.25,'sine',v*.12,0,0,mus)};
+  const Q={M:[4,7,11,14],m:[3,7,10,14],D:[4,9,10,14],H:[3,6,10,13]};
+  const voice=(r,q)=>Q[q].map(x=>{let m=r+x; while(m>70)m-=12; while(m<53)m+=12; return m}).sort((a,b)=>a-b);
+  // 4. Café jazz: a 16-bar tune in F with walking bass, brushes and piano. Each pass changes the melody a little.
+  const JZ=[[41,'M'],[38,'m'],[43,'m'],[36,'D'],[45,'m'],[38,'D'],[43,'m'],[36,'D'],[41,'M'],[41,'D'],[46,'M'],[46,'m'],[45,'m'],[38,'D'],[43,'m'],[36,'D']];
+  const JM=[[0,3,4,6],[0,2,5],[1,4,6,7],[0,3,6],[0,4,5],[2,4,6],[0,1,3,6],[0,4]];
+  let seed=1; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  function jazz(n,t){
+    const i=n%128, bar=(i/8)|0, b=i%8, [r,q]=JZ[bar], nx=JZ[(bar+1)%16][0], sw=b%2?.07:0, tt=t+sw, pass=(n/128)|0;
+    if(b%2===0){const k=b/2, opt=[r,r+Q[q][1]-12+12*(r<40), r+7, nx+(rnd()<.5?1:-1)], m=k===0?r:k===3?opt[3]:opt[k]; ubass(m,tt,.42,.5)}
+    if(b%2===0)brush(tt,.05); if(b===2||b===6)ride(tt,.03); if(b===5&&rnd()<.5)ride(tt,.02); if(b===2||b===6)tone(80,tt,.06,'sine',.08,0,0,mus);
+    const vc=voice(r,q); if(b===3||(b===6&&bar%2===0)||(b===0&&bar%4===0))vc.forEach((m,k)=>piano(m,tt+k*.008,b===0?1.6:.55,.045));
+    if(pass%3!==0&&bar%8<6){if(i===0||b===0)seed=(pass*977+bar*31+7)%2147483647||1; const rh=JM[(bar+pass)%JM.length]; if(rh.includes(b)){const pool=vc.concat(vc.map(x=>x+12)); const m=pool[3+((rnd()*4)|0)]; piano(m+12,tt,.7,.07)}}
+  }
+  // 5. Sunny: a bright, easy-going groove with plucked guitar-like arpeggios, claps and a bell melody.
+  const SN=[[48,'C'],[43,'G'],[45,'a'],[41,'F']], SV={C:[60,64,67,72],G:[59,62,67,71],a:[57,60,64,69],F:[57,60,65,69]};
+  const SM=[76,_,74,_,72,_,74,76, _,76,_,79,_,76,74,_, 72,_,72,_,74,_,72,69, _,_,67,_,_,_,_,_];
+  function sunny(n,t){
+    const i=n%128, bar=(i/8)|0, b=i%8, [r,k]=SN[bar%4], vc=SV[k], sec=(i/32)|0;
+    if(b===0||b===4)kick(t,sec===0?.2:.3); if(sec>0&&(b===2||b===6)){noise(t,.12,.12,'bandpass',1400,1.1,0,mus);noise(t+.012,.1,.08,'bandpass',1800,1.1,0,mus)}
+    noise(t,.05,b%2?.03:.018,'highpass',8000,.7,0,mus);
+    pluck(m2f(vc[[0,1,2,3,2,1,2,3][b]]),t,.12,.45,mus);
+    if(b===0||b===3||b===6)ubass(r-12+(b===6?7:0),t,.3,.42);
+    if(b===0&&bar%2===0)pad(vc.slice(0,3).map(m2f),t,4.2,.018);
+    if(sec>=2){const m=SM[i%32]; if(m>0){tone(m2f(m),t,.5,'sine',.06,.5,0,mus); tone(m2f(m)*3,t,.15,'sine',.012,.5,0,mus)}}
+  }
+  const TRACKS=[{name:'Café jazz',step:.28,play:jazz},{name:'Sunny',step:.27,play:sunny},{name:'Lo-fi',step:.4,play:lofi},{name:'Oud',step:.3,play:oud},{name:'Calm',step:.55,play:calm}];
+  // New key so everyone starts on the new jazz song once.
+  let track=Math.min(TRACKS.length-1,Math.max(0,LS.get('hand-track2',0)|0));
   function sched(){ if(!ctx)return; const T=TRACKS[track]; while(nextT<ctx.currentTime+.5){T.play(step,Math.max(0,nextT-ctx.currentTime)); nextT+=T.step; step++} }
   function startMusic(){ if(timer||!ac())return; nextT=ctx.currentTime+.1; sched(); timer=setInterval(sched,120) }
   function stopMusic(){ clearInterval(timer); timer=null }
@@ -839,7 +887,7 @@ const Snd=(()=>{
     get on(){return on}, toggle(){on=!on;LS.set('hand-sound',on);return on},
     get music(){return music}, toggleMusic(){music=!music; LS.set('hand-music',music); music?startMusic():stopMusic(); return music},
     tracks:TRACKS.map(t=>t.name), get track(){return track},
-    setTrack(i){ track=i; LS.set('hand-track',i); step=0; stopMusic(); if(!music){music=true; LS.set('hand-music',true)} startMusic() },
+    setTrack(i){ track=i; LS.set('hand-track2',i); step=0; stopMusic(); if(!music){music=true; LS.set('hand-music',true)} startMusic() },
   };
 })();
 
@@ -1171,7 +1219,13 @@ function jokerStands(m){
     return m.cards.map((c,k)=>{if(c.r!==0)return null; const p=st[0]+k; return {r:p===14?1:p,s:real[0].c.s}})}
   return [];
 }
-function meldHTML(m,i,can){const js=jokerStands(m); return `<div class="meld ${can?'can':''} ${i>=ui.freshFrom?'fresh':''}" data-act="addto" data-i="${i}" data-mid="${m.id}">${m.cards.map((c,k)=>cardHTML(js[k]?{...c,as:js[k]}:c)).join('')}</div>`}
+// Rummy: each player has a color, and every card on the table carries the initial of whoever laid it.
+const PCOL=['#ff6b81','#4fa8ff','#ffc23d','#4fdc8e','#c48bff'];
+const pcol=i=>PCOL[i%PCOL.length];
+function byTag(c){const b=V.by&&V.by[c.id]; if(b==null||!V.players[b])return ''; return `<b class="by" style="background:${pcol(b)}">${esc(V.players[b].name.replace(/^Bot /,'').charAt(0).toUpperCase())}</b>`}
+function pdot(i){return isRummy()?`<i class="pdot" style="background:${pcol(i)}"></i>`:''}
+function laidTag(p,i){return isRummy()?` <span class="lp" style="border-color:${pcol(i)}" title="Points laid down this round">+${p.laid||0}</span>`:''}
+function meldHTML(m,i,can){const js=jokerStands(m); return `<div class="meld ${can?'can':''} ${i>=ui.freshFrom?'fresh':''}" data-act="addto" data-i="${i}" data-mid="${m.id}">${m.cards.map((c,k)=>{const h=cardHTML(js[k]?{...c,as:js[k]}:c), t=isRummy()?byTag(c):''; return t?h.replace(/<\/span>$/,t+'</span>'):h}).join('')}</div>`}
 // A run only counts in my hand when its cards are laid out in order (either direction), jokers sitting in the spots they fill. Sets can be in any order.
 function inOrder(sl){
   const ids=sl.map(c=>c.id).join(','), rev=sl.map(c=>c.id).reverse().join(',');
@@ -1218,7 +1272,7 @@ function tableHTML(){
   const short=s=>esc(String(s).replace(/^Bot /,''));
   // Opponents sit in one row along the top. Each player's groups stay together (marked with a tiny picture) and are packed wherever fits best.
   const seats=order.map((i,k)=>{const p=P[i], turn=playing&&V.turn===i; return `<button class="opp ${turn?'turn':''}" data-pos="${POS[k]}" data-seat="${i}" data-act="target" data-i="${i}" aria-label="${esc(p.name)}, ${p.count} cards, ${p.score} points">
-      ${avatarEl(p.avatar,'',i,p.count)}<span class="who"><span class="nm"><bdi>${short(p.name)}</bdi> <span class="meta"><bdi>${p.score}</bdi>${p.opened?' <span class="down">✓</span>':''}</span></span></span>${bubbleHTML(i)}</button>`}).join('');
+      ${avatarEl(p.avatar,'',i,p.count)}<span class="who"><span class="nm">${pdot(i)}<bdi>${short(p.name)}</bdi> <span class="meta"><bdi>${p.score}</bdi>${p.opened?' <span class="down">✓</span>':''}</span></span>${isRummy()?`<span class="lpw">${laidTag(p,i)}</span>`:''}</span>${bubbleHTML(i)}</button>`}).join('');
   // every group on the table, in the order they were played; fitZones packs them wherever gives the biggest cards
   // each group keeps the area it was first put in (top, bottom, left or right of the deck), so the table doesn't reshuffle
   const zoneHTML=z=>V.melds.map((m,mi)=>(ui.zone.get(String(m.id))||'t')===z?meldHTML(m,mi,can):'').join('');
@@ -1252,7 +1306,7 @@ function tableHTML(){
       <div class="zm fm" data-fit="1">${zoneHTML('m')}</div></div></div>
     <div class="bottom">
       <div class="status ${ui.err?'err':''}">${esc(status)}</div>
-      <div class="mebar"><div class="me ${myTurn?'turn':''}" data-seat="${V.me}" data-act="sheet" data-s="me" aria-label="Change your look or mood">${avatarEl(I.avatar,'',V.me)}<span><bdi>${esc(I.name)}</bdi> · <bdi class="sc">${I.score}</bdi>${I.opened?' <span class="down">✓</span>':''}</span>${bubbleHTML(V.me)}</div>${isLand()?'':`<div class="actions">${actions}</div>`}</div>
+      <div class="mebar"><div class="me ${myTurn?'turn':''}" data-seat="${V.me}" data-act="sheet" data-s="me" aria-label="Change your look or mood">${avatarEl(I.avatar,'',V.me)}<span>${pdot(V.me)}<bdi>${esc(I.name)}</bdi> · <bdi class="sc">${I.score}</bdi>${I.opened?' <span class="down">✓</span>':''}${laidTag(I,V.me)}</span>${bubbleHTML(V.me)}</div>${isLand()?'':`<div class="actions">${actions}</div>`}</div>
       ${handsHTML}
       ${isLand()?`<div class="actions">${actions}</div>`:''}
     </div>
@@ -1268,7 +1322,7 @@ function spadesHTML(){
     return `<button class="sseat s-${pos} ${playing&&V.turn===i?'turn':''} ${k===2?'mate':''}" data-seat="${i}" data-act="target" data-i="${i}" aria-label="${esc(p.name)}${k===2?', your partner':''}">${avatarEl(p.avatar,'',i,p.count)}<span class="nm"><bdi>${short(p.name)}</bdi>${k===2?' 🤝':''}</span>${chip(i)}${bubbleHTML(i)}</button>`}).join('');
   const T=S.teams||[{score:0,bags:0},{score:0,bags:0}];
   const teams=`<div class="teams"><span class="us">${ARABIC?'نحن':'Us'} <b>${fmt(T[usT].score)}</b> · 🎒${T[usT].bags}</span><span>${ARABIC?'هم':'Them'} <b>${fmt(T[1-usT].score)}</b> · 🎒${T[1-usT].bags}</span></div>`;
-  const trick=(S.trick||[]).map((t,n)=>{const k=(t.seat-V.me+4)%4; return `<div class="tc k${k} ${ui.newTrick&&ui.newTrick.has(t.seat)?'in':''} ${S.trick.length===4&&S.trickWinner===t.seat?'win':''}" style="z-index:${n+1}">${cardHTML(t.card)}</div>`}).join('');
+  const trick=(S.trick||[]).map((t,n)=>{const k=(t.seat-V.me+4)%4; return `<div class="tc k${k} ${ui.newTrick&&ui.newTrick.has(t.seat)?'in':''} ${S.trick.length===4&&S.trickWinner===t.seat?'win':''}" style="z-index:${n+1}">${cardHTML(t.card)}<span class="tcn">${k===0?'You':short(V.players[t.seat].name)}</span></div>`}).join('');
   // bid panel: 0 is Nil. The suggested bid (from my high cards and spades) is outlined.
   const sug=bidHint(I.hand||[]);
   const bidp=bidding&&myTurn?`<div class="bidp"><div class="bq">${ARABIC?'كم لمّة بتاخذ؟':'How many tricks will you take?'}</div><div class="bgrid">

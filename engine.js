@@ -63,7 +63,7 @@ function deal(g) {
   g.deck = shuffle(Rules.makeDeck(isRummy(g)));
   const size = isRummy(g) ? (n === 2 ? 13 : 7) : g.settings.handSize;
   g.players.forEach(p => { p.hand = g.deck.splice(0, size); p.opened = false; p.openedTurn = -1; p.laid = 0; });
-  g.noBack = null; g.tookAll = null;
+  g.noBack = null; g.tookAll = null; g.by = {};
   g.discard = [g.deck.pop()];
   g.melds = []; g.turn = g.round % n; g.drew = false; g.took = null; g.noTake = false; g.reshuffles = 0; g.turnNo = 0; g.result = null; g.phase = 'play';
   g.last = 'Round ' + (g.round + 1) + ' dealt. ' + g.players[g.turn].name + ' goes first.';
@@ -182,7 +182,7 @@ function lay(g, pid, groups) {
     const a = Rules.analyze(ids.map(id => p.hand.find(c => c.id === id)));
     if (!a) fail('One of those groups is not a valid set or run.');
     total += a.points; made.push({ id: (g.mid = (g.mid || 0) + 1), owner: seat(g, pid), type: a.type, cards: a.order, laid: g.round + ':' + g.turnNo });
-    if (isRummy(g)) p.laid = (p.laid || 0) + laidValue(a.order, made[made.length - 1]);
+    if (isRummy(g)) { p.laid = (p.laid || 0) + laidValue(a.order, made[made.length - 1]); a.order.forEach(c => { (g.by = g.by || {})[c.id] = seat(g, pid); }); }
   }
   if (!p.opened && total < (g.settings.open || 0)) fail('Your first lay down needs at least ' + g.settings.open + ' points. That is ' + total + '.');
   const gone = new Set(all.map(c => c.id));
@@ -223,7 +223,7 @@ function add(g, pid, meldIndex, ids, side, mid) {
   const gone = new Set(cards.map(c => c.id));
   p.hand = p.hand.filter(c => !gone.has(c.id));
   m.cards = a.order;
-  if (isRummy(g)) p.laid = (p.laid || 0) + laidValue(cards, m);
+  if (isRummy(g)) { p.laid = (p.laid || 0) + laidValue(cards, m); cards.forEach(c => { (g.by = g.by || {})[c.id] = seat(g, pid); }); }
   g.last = p.name + ' added to a group on the table.';
   clearFull(g);
 }
@@ -443,13 +443,13 @@ function view(g, pid) {
   return {
     code: g.code, v: g.v, phase: g.phase, kind: g.kind || 'hand', me, isHost: pid === g.host, settings: g.settings, round: g.round,
     players: g.players.map((p, i) => ({
-      name: p.name, bot: !!p.bot, avatar: p.avatar, count: p.hand.length, opened: p.opened, score: p.score,
+      name: p.name, bot: !!p.bot, avatar: p.avatar, count: p.hand.length, opened: p.opened, score: p.score, laid: isRummy(g) ? (p.laid || 0) : undefined,
       hand: i === me || over ? p.hand : null,
     })),
     deckCount: g.deck.length, top: g.discard.length ? g.discard[g.discard.length - 1] : null,
     melds: g.melds.map((m, i) => m.id ? m : Object.assign(m, { id: 'x' + i })), turn: g.turn, drew: g.drew, took: g.took == null ? null : g.took, noTake: !!g.noTake, last: g.last, result: g.result, history: g.history,
     chat: g.chat, fx: g.fx,
-    pile: isRummy(g) ? g.discard : undefined,
+    pile: isRummy(g) ? g.discard : undefined, by: isRummy(g) ? (g.by || {}) : undefined,
     spades: isSpades(g) ? Spades.view(g, me) : undefined,
   };
 }
