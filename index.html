@@ -57,7 +57,7 @@ h2{font:700 20px/1.2 var(--display);margin:0 0 8px;color:var(--brass2)}
 /* Table */
 #table{flex:1;display:flex;flex-direction:column;min-height:0;gap:6px;padding:6px 0}
 .topbar{display:flex;align-items:center;gap:6px}
-.topbar .title{font:700 20px var(--display);color:var(--brass2);flex:1}
+.topbar .title{font:700 20px var(--display);color:var(--brass2);flex:1;white-space:nowrap}
 .icon{min-height:38px;min-width:38px;padding:4px 8px;font-size:17px;border-radius:10px;position:relative}
 .badge{position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;font:700 11px var(--body);border-radius:9px;padding:1px 5px}
 .opps{display:flex;gap:8px;justify-content:space-around}
@@ -459,7 +459,9 @@ button.big{min-height:56px;font-size:18px;border-radius:16px}
 .spr .sp.pick .c,.discwrap.pick .pile .c{transform:translateY(-10px);box-shadow:0 0 0 2px var(--brass2),0 0 14px rgba(243,220,154,.7)}
 .spr .sp .c,.discwrap .pile .c{transition:transform .15s}
 .gpick{display:flex;gap:8px;justify-content:center}
-.gpick.n3 button{font-size:15px;gap:6px;padding:0 8px}
+.gpick.n3 button{font-size:15px;gap:6px;padding:0 6px;white-space:nowrap}
+.gpick.n3 .gi{flex:none}
+@media (max-width:380px){.gpick.n3 button{font-size:13px;gap:4px}.gpick.n3 .gi{transform:scale(.85)}}
 /* Spades: partner across the top, opponents left and right, the trick in the middle */
 .mid.spd{position:relative;display:block;padding:0;overflow:hidden}
 .spd .sseat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;box-shadow:none;padding:0;min-height:0;color:var(--text);font-size:12px;font-weight:600;z-index:2;max-width:31%}
@@ -477,9 +479,10 @@ button.big{min-height:56px;font-size:18px;border-radius:16px}
 .spd .teams span{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:3px 10px;font-size:13px;color:var(--muted);white-space:nowrap}
 .spd .teams b{color:var(--brass2);font-family:var(--display);font-size:15px}
 .spd .teams .us{border-color:var(--brass)}
-.spd .trk{position:absolute;left:50%;top:46%;width:0;height:0}
+.spd .trk{position:absolute;left:50%;top:53%;width:0;height:0}
+@media (max-width:380px),(max-height:700px){.spd .tc,.spd .tc .c{width:54px!important;height:76px!important}.spd .tc{margin:-38px 0 0 -27px}.spd .tc.k0{transform:translate(0,40px)}.spd .tc.k2{transform:translate(0,-40px)}.spd .tc.k1{transform:translate(-44px,0) rotate(-8deg)}.spd .tc.k3{transform:translate(44px,0) rotate(8deg)}.spd .sseat .avatar{width:40px;height:40px}}
 .spd .tc{position:absolute;width:62px;height:88px;margin:-44px 0 0 -31px;transition:transform .25s}
-.spd .tc .c{width:62px;height:88px;position:static}
+.spd .tc .c{width:62px;height:88px;position:static;display:block}
 .spd .tc.k0{transform:translate(0,46px)}.spd .tc.k1{transform:translate(-50px,0) rotate(-8deg)}.spd .tc.k2{transform:translate(0,-46px)}.spd .tc.k3{transform:translate(50px,0) rotate(8deg)}
 .spd .tc.in{animation:tcIn .32s cubic-bezier(.2,.8,.3,1)}
 .spd .tc.k0.in{--fx:0px;--fy:180px}.spd .tc.k1.in{--fx:-160px;--fy:0px}.spd .tc.k2.in{--fx:0px;--fy:-180px}.spd .tc.k3.in{--fx:160px;--fy:0px}
@@ -677,8 +680,8 @@ function moodOf(a){return AO.fix(a)[1]}
 // Which game the table is playing. Hand: lowest score wins. Rummy: highest score wins.
 const isRummy=()=>V&&V.kind==='rummy';
 const isSpades=()=>V&&V.kind==='spades';
-// Games shown in the waiting room's picker. Spades is added once it has been tested on phones.
-const PICKABLE=['hand','rummy'];
+// Games shown in the waiting room's picker.
+const PICKABLE=['hand','rummy','spades'];
 const highWins=()=>V&&(V.kind==='rummy'||V.kind==='spades');
 const GAME_NAMES={hand:['Hand','هاند'],rummy:['Rummy 500','ريمي ٥٠٠'],spades:['Spades','سبيدز']};
 function leader(){ if(!V||!V.history.length)return -1; const s=V.players.map(p=>p.score), m=highWins()?Math.max(...s):Math.min(...s); return s.filter(x=>x===m).length===1?s.indexOf(m):-1 }
@@ -1140,18 +1143,20 @@ function homeHTML(){
 }
 // The waiting room: everyone sits round a table, the game code sits in the middle.
 const SEATPOS=[[50,100],[3,58],[20,4],[80,4],[97,58]];
+// Spades has four seats: your partner sits straight across, the other team left and right.
+const SEATPOS4=[[50,100],[3,52],[50,2],[97,52]];
 function lobbyHTML(){
-  const n=V.players.length, order=[...Array(5).keys()].map(k=>(V.me+k)%5);
-  const seats=order.map((i,k)=>{const p=V.players[i], pos=SEATPOS[k], st=`left:${pos[0]}%;top:${pos[1]}%`;
+  const N=isSpades()&&V.players.length<=4?4:5, n=V.players.length, order=[...Array(N).keys()].map(k=>(V.me+k)%N);
+  const seats=order.map((i,k)=>{const p=V.players[i], pos=(N===4?SEATPOS4:SEATPOS)[k], st=`left:${pos[0]}%;top:${pos[1]}%`;
     if(p&&i===V.me)return `<button class="lseat mine" style="${st}" data-act="sheet" data-s="me" aria-label="Change your character">${avatarEl(p.avatar,'big')}<span class="edit">✎</span><b>${esc(p.name)}</b></button>`;
     if(p)return `<div class="lseat" style="${st}">${avatarEl(p.avatar,i===V.me?'big':'')}${p.bot&&V.isHost?`<button class="rm" data-act="removebot" data-i="${i}" aria-label="Remove ${esc(p.name)}">✕</button>`:''}<b>${esc(p.name)}</b></div>`;
     return V.isHost?`<button class="lseat empty add" style="${st}" data-act="addbot" aria-label="Add a bot player"><span class="seat-empty">🤖<i>+</i></span></button>`
       :`<div class="lseat empty" style="${st}"><span class="seat-empty"></span></div>`}).join('');
   return `<div class="screen lobby">
-    <div class="ltop"><button class="ghost back" data-act="leave" aria-label="Leave">‹</button><span class="pc">${n}/5</span></div>
+    <div class="ltop"><button class="ghost back" data-act="leave" aria-label="Leave">‹</button><span class="pc">${n}/${N}</span></div>
     <div class="round"><div class="oval"><button class="lchat" data-act="sheet" data-s="chat" aria-label="Chat">${V.chat.length?V.chat.slice(-3).map(m=>`<span class="lm">${avatarEl(V.players[m.from]?V.players[m.from].avatar:[0,0])}<span dir="auto">${esc(m.text)}</span></span>`).join(''):`<span class="lmicon"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-5 4v-4H5a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg></span>`}${ui.unread?`<span class="badge">${ui.unread}</span>`:''}</button></div>${seats}</div>
     <div class="invrow"><button class="ghost invite" data-act="share">📨 ${ARABIC?'ادعُ':'Invite'}</button><button class="ghost codechip" data-act="copy" aria-label="Copy invite link">${esc(V.code)} <span>⧉</span></button></div>
-    <div class="gpick">${PICKABLE.map(k=>`<button class="${V.kind===k?'on':''}" data-act="game" data-k="${k}" ${V.isHost?'':'disabled'} aria-pressed="${V.kind===k}"><span class="gi"><i></i><i></i><i></i><b style="${k==='spades'?'color:#1b1b1b':''}">${k==='hand'?'♥':k==='rummy'?'♣':'♠'}</b></span>${GAME_NAMES[k][ARABIC?1:0]}</button>`).join('')}</div>
+    <div class="gpick ${PICKABLE.length>2?'n3':''}">${PICKABLE.map(k=>`<button class="${V.kind===k?'on':''}" data-act="game" data-k="${k}" ${V.isHost?'':'disabled'} aria-pressed="${V.kind===k}"><span class="gi"><i></i><i></i><i></i><b style="${k==='spades'?'color:#1b1b1b':''}">${k==='hand'?'♥':k==='rummy'?'♣':'♠'}</b></span>${GAME_NAMES[k][ARABIC?1:0]}</button>`).join('')}</div>
     <div class="rules-mini"><button class="rset" data-act="sheet" data-s="settings" aria-label="Game settings">${highWins()?`<span>🎯 <b>${V.settings.target}</b></span>${isSpades()?`<span>👥 <b>2v2</b></span>`:''}`:`<span>🔁 <b>${V.settings.rounds?V.settings.rounds:'∞'}</b></span><span><b>${V.settings.open}</b> ⬇︎</span><span><b>−${V.settings.win}</b> 🏁</span><span><b>${V.settings.notDown}</b> ✋</span>`}${V.isHost?'<i class="gear">⚙︎</i>':''}</button><button class="ghost q" data-act="sheet" data-s="rules" aria-label="Rules">?</button></div>
     ${V.isHost?`<button class="big" data-act="start" ${n<2&&!isSpades()?'disabled':''}>${n<2&&!isSpades()?'…':(ARABIC?'وزّع الورق':'Deal')}</button>`:`<div class="wait">${avatarEl(V.players[0].avatar)}<span class="dots"><i></i><i></i><i></i></span></div>`}
     <div class="status err">${esc(ui.err)}</div>
@@ -1324,7 +1329,8 @@ function fitZones(){
   [...ui.zone.keys()].forEach(k=>{if(!live.has(k))ui.zone.delete(k)}); if(!ms.length)ui.mw=0;
   ms.filter(m=>!ui.zone.has(m.dataset.mid)).forEach(m=>{
     let best='t', bw=-1e9;
-    for(const z of (isLand()?['a','b','t','m']:['t','m','a','b'])){Z[z].appendChild(m); const w=fitCards(true)-Z[z].children.length*.01; if(w>bw){bw=w;best=z}}
+    // Rummy's discard pile spreads sideways, so groups only go above and below it, where they get the full width.
+    for(const z of (isRummy()?['t','m']:isLand()?['a','b','t','m']:['t','m','a','b'])){Z[z].appendChild(m); const w=fitCards(true)-Z[z].children.length*.01; if(w>bw){bw=w;best=z}}
     ui.zone.set(m.dataset.mid,best); Z[best].appendChild(m);
   });
   fitCards();
