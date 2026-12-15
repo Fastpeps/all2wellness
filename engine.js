@@ -7,16 +7,19 @@ const CHOICES = { rounds: [5, 10, 15, 0], open: [31, 41, 51, 71], win: [30, 50],
 const MAX_PLAYERS = 5;
 // Games the table can play. Rummy is Rummy 500 on the same table as Hand: one deck, no jokers, no opening points,
 // lay off any time, the discards are spread out and you can dig into them. Spades lives in spades.js.
-const GAMES = ['hand', 'rummy', 'spades', 'hearts'];
+const GAMES = ['hand', 'rummy', 'spades', 'hearts', 'tarneeb'];
 const RUMMY = { target: 500 };
 const RUMMY_CHOICES = { target: [300, 500] };
 const SPADES_CHOICES = { target: [300, 500] };
 const HEARTS_CHOICES = { target: [50, 100] };
+const TARNEEB_CHOICES = { target: [31, 41] };
 const isRummy = g => g.kind === 'rummy';
 const isSpades = g => g.kind === 'spades';
 const Spades = require('./spades.js');
 const isHearts = g => g.kind === 'hearts';
 const Hearts = require('./hearts.js');
+const isTarneeb = g => g.kind === 'tarneeb';
+const Tarneeb = require('./tarneeb.js');
 // Rummy 500 card points: ace 15 (1 when it sits low in A-2-3), 10 to K are 10, the rest their number.
 const r5Card = c => (c.r === 1 ? 15 : c.r >= 10 ? 10 : c.r);
 const rummyValue = cards => cards.reduce((a, c) => a + r5Card(c), 0);
@@ -64,6 +67,7 @@ function deal(g) {
   const n = g.players.length;
   if (isSpades(g)) return Spades.deal(g);
   if (isHearts(g)) return Hearts.deal(g);
+  if (isTarneeb(g)) return Tarneeb.deal(g);
   g.deck = shuffle(Rules.makeDeck(isRummy(g)));
   const size = isRummy(g) ? (n === 2 ? 13 : 7) : g.settings.handSize;
   g.players.forEach(p => { p.hand = g.deck.splice(0, size); p.opened = false; p.openedTurn = -1; p.laid = 0; });
@@ -75,8 +79,8 @@ function deal(g) {
 function start(g, pid) {
   if (pid !== g.host) fail('Only the person who made the game can start it.');
   if (g.phase !== 'lobby') fail('The game has already started.');
-  if (isSpades(g) || isHearts(g)) {
-    if (g.players.length > 4) fail((isSpades(g) ? 'Spades' : 'Hearts') + ' is for 4 players. Remove a player first.');
+  if (isSpades(g) || isHearts(g) || isTarneeb(g)) {
+    if (g.players.length > 4) fail((isSpades(g) ? 'Spades' : isHearts(g) ? 'Hearts' : 'Tarneeb') + ' is for 4 players. Remove a player first.');
     while (g.players.length < 4) addBot(g, pid);
     g.teams = null;
   } else if (g.players.length < 2) fail('You need at least two players.');
@@ -86,7 +90,7 @@ function start(g, pid) {
 function setRule(g, pid, key, val) {
   if (pid !== g.host) fail('Only the person who made the game can change the settings.');
   if (g.phase !== 'lobby') fail('Settings can only be changed before the game starts.');
-  const n = Number(val), list = isRummy(g) ? RUMMY_CHOICES : isSpades(g) ? SPADES_CHOICES : isHearts(g) ? HEARTS_CHOICES : CHOICES;
+  const n = Number(val), list = isRummy(g) ? RUMMY_CHOICES : isSpades(g) ? SPADES_CHOICES : isHearts(g) ? HEARTS_CHOICES : isTarneeb(g) ? TARNEEB_CHOICES : CHOICES;
   if (!list[key] || !list[key].includes(n)) fail('That setting is not available.');
   g.settings[key] = n;
 }
@@ -100,6 +104,7 @@ function setGame(g, pid, kind) {
   g.settings = kind === 'rummy' ? { target: RUMMY.target, open: 0, rounds: 0 }
     : kind === 'spades' ? { target: 500, open: 0, rounds: 0 }
     : kind === 'hearts' ? { target: 100, open: 0, rounds: 0 }
+    : kind === 'tarneeb' ? { target: 31, open: 0, rounds: 0 }
     : { open: DEFAULTS.open, win: DEFAULTS.win, notDown: DEFAULTS.notDown, rounds: DEFAULTS.rounds, joker: DEFAULTS.joker, handSize: DEFAULTS.handSize };
 }
 // After the last round: same players, scores back to zero, round 1 dealt.
@@ -359,6 +364,7 @@ function botGroups(cards) {
 function botTurn(g) {
   if (isSpades(g)) return Spades.botTurn(g);
   if (isHearts(g)) return Hearts.botTurn(g);
+  if (isTarneeb(g)) return Tarneeb.botTurn(g);
   if (g.phase !== 'play') return false;
   const p = g.players[g.turn];
   if (!p || !p.bot) return false;
@@ -461,10 +467,12 @@ function view(g, pid) {
     pile: isRummy(g) ? g.discard : undefined, by: isRummy(g) ? (g.by || {}) : undefined,
     spades: isSpades(g) ? Spades.view(g, me) : undefined,
     hearts: isHearts(g) ? Hearts.view(g, me) : undefined,
+    tarneeb: isTarneeb(g) ? Tarneeb.view(g, me) : undefined,
   };
 }
 
-const bid = (g, pid, n) => Spades.bid(g, pid, n);
-const play = (g, pid, id) => (isHearts(g) ? Hearts.play(g, pid, id) : Spades.play(g, pid, id));
+const bid = (g, pid, n) => (isTarneeb(g) ? Tarneeb.bid(g, pid, n) : Spades.bid(g, pid, n));
+const trump = (g, pid, s) => Tarneeb.pickTrump(g, pid, s);
+const play = (g, pid, id) => (isHearts(g) ? Hearts.play(g, pid, id) : isTarneeb(g) ? Tarneeb.play(g, pid, id) : Spades.play(g, pid, id));
 const pass = (g, pid, ids) => Hearts.pass(g, pid, ids);
-module.exports = { bid, play, pass, GAMES, setGame, create, join, start, next, setRule, again, CHOICES, draw, take, lay, add, discard, putback, chat, throwAt, addBot, removeBot, botTurn, view, DEFAULTS, THROWABLES, AVATAR_MAX, PHRASES };
+module.exports = { bid, play, pass, trump, GAMES, setGame, create, join, start, next, setRule, again, CHOICES, draw, take, lay, add, discard, putback, chat, throwAt, addBot, removeBot, botTurn, view, DEFAULTS, THROWABLES, AVATAR_MAX, PHRASES };

@@ -479,6 +479,12 @@ button.big{min-height:56px;font-size:18px;border-radius:16px}
 .spd .s-t{top:10px;left:50%;transform:translateX(-50%)}
 .spd .s-l{left:8px;top:44%;transform:translateY(-50%)}
 .spd .s-r{right:8px;top:44%;transform:translateY(-50%)}
+.spd .bgrid.tb button:disabled{opacity:.3}
+.spd .bgrid.tsu{grid-template-columns:repeat(4,1fr)}.spd .bgrid.tsu button{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:30px}.spd .bgrid.tsu small{font:700 11px var(--body);color:var(--muted)}
+.st{font-family:system-ui,sans-serif}.st.red{color:#e5484d}.spd .bgrid.tsu .st{color:#f4ead4}.spd .bgrid.tsu .st.red{color:#ff5a5f}
+.spd .teams .ct{background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:12px;padding:4px 10px;font-weight:700}.spd .teams .ct .st{font-size:1.15em}
+.hand .c.trp::before{content:'';position:absolute;left:0;right:0;top:0;height:6px;border-radius:calc(var(--cw)*.13) calc(var(--cw)*.13) 0 0;background:linear-gradient(90deg,var(--brass2),#f7d774);box-shadow:0 0 8px rgba(243,220,154,.8)}
+.spd .teams .ct .st{background:none;border:0;padding:0;font-size:1.25em;color:#f4ead4}.spd .teams .ct .st.red{color:#ff5a5f}
 .spd.hrt .bidc.hc i{font-style:normal;color:#ff8a9a}
 .lp.hp{border-color:#ff6b81}
 .spd .passp{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);text-align:center;z-index:3;width:min(58%,260px);box-sizing:border-box;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
@@ -696,11 +702,13 @@ function moodOf(a){return AO.fix(a)[1]}
 const isRummy=()=>V&&V.kind==='rummy';
 const isSpades=()=>V&&V.kind==='spades';
 const isHearts=()=>V&&V.kind==='hearts';
-const isFour=()=>isSpades()||isHearts();   // four-seat trick games
+const isTarneeb=()=>V&&V.kind==='tarneeb';
+const JTn=j=>j.spades||j.hearts||j.tarneeb;
+const isFour=()=>isSpades()||isHearts()||isTarneeb();   // four-seat trick games
 // Games shown in the waiting room's picker.
-const PICKABLE=['hand','rummy','spades','hearts'];
-const highWins=()=>V&&(V.kind==='rummy'||V.kind==='spades');
-const GAME_NAMES={hand:['Hand','هاند'],rummy:['Rummy 500','ريمي ٥٠٠'],spades:['Spades','سبيدز'],hearts:['Hearts','هارتس']};
+const PICKABLE=['hand','rummy','spades','hearts','tarneeb'];
+const highWins=()=>V&&(V.kind==='rummy'||V.kind==='spades'||V.kind==='tarneeb');
+const GAME_NAMES={hand:['Hand','هاند'],rummy:['Rummy 500','ريمي ٥٠٠'],spades:['Spades','سبيدز'],hearts:['Hearts','هارتس'],tarneeb:['Tarneeb','طرنيب']};
 function leader(){ if(!V||!V.history.length)return -1; const s=V.players.map(p=>p.score), m=highWins()?Math.max(...s):Math.min(...s); return s.filter(x=>x===m).length===1?s.indexOf(m):-1 }
 function avatarEl(a,cls,seat,count){
   let inner='', outer='', inner0='';
@@ -939,14 +947,14 @@ function accept(j){
     const before=new Set(((old.players[old.me]||{}).hand||[]).map(c=>c.id));
     ui.newIds=new Set(myHand.filter(c=>!before.has(c.id)).map(c=>c.id));
     const BACK='<span class="c back"></span>';
-    const JT=j.spades||j.hearts, OT=old.spades||old.hearts;
+    const JT=j.spades||j.hearts||j.tarneeb, OT=old.spades||old.hearts||old.tarneeb;
     if(JT&&OT&&j.round===old.round){
       const a=OT.trick||[], b=JT.trick||[];
       const fresh=b.length===4&&a.length===4&&a.map(t=>t.card.id).join()===b.map(t=>t.card.id).join()?[]:b.filter(t=>!a.some(x=>x.card.id===t.card.id));
       ui.newTrick=new Set(fresh.map(t=>t.seat)); if(fresh.length)Snd.play('card');
       if(b.length===4&&!(a.length===4&&fresh.length===0)&&fresh.length){const w=JT.trickWinner, good=j.hearts?!b.some(t=>t.card.s===1||(t.card.s===0&&t.card.r===12))||w!==j.me:(w%2)===(j.me%2); setTimeout(()=>{Snd.play(good?'lay':'tick')},450)}
       if(j.hearts&&JT.stage==='trick'&&OT.stage==='pass'){ui.order=[];ui.sel.clear();sortHand('suit');Snd.play('deal'); banner(ARABIC?'وصلتك ٣ أوراق':'3 cards passed to you')}
-      else if(j.phase==='play'&&j.turn===j.me&&(old.turn!==j.me||OT.stage!==JT.stage)){setTimeout(()=>{Snd.play('turn');banner(JT.stage==='bid'?(ARABIC?'دورك تطلب':'Your bid'):'Your turn')},fresh.length?500:150); if(navigator.vibrate)navigator.vibrate(60)}
+      else if(j.phase==='play'&&j.turn===j.me&&(old.turn!==j.me||OT.stage!==JT.stage)){setTimeout(()=>{Snd.play('turn');banner(JT.stage==='trump'?(ARABIC?'اختر الطرنيب':'Pick the tarneeb'):JT.stage==='bid'?(ARABIC?'دورك تطلب':'Your bid'):'Your turn')},fresh.length?500:150); if(navigator.vibrate)navigator.vibrate(60)}
     }
     if(!JT&&old.phase==='play'&&j.round===old.round&&(j.phase==='play'||j.phase==='roundEnd'||j.phase==='over')){
       const who=old.turn, moved=j.turn!==old.turn||j.phase==='roundEnd'||j.phase==='over';
@@ -971,16 +979,16 @@ function accept(j){
       const nm=i===j.me?(ARABIC?'باقي لك ورقة وحدة!':'You have 1 card left!'):`${p.name.replace(/^Bot /,'')}: ${ARABIC?'باقي ورقة وحدة!':'1 card left!'}`;
       setTimeout(()=>{Snd.play('last'); banner('🂠 '+nm,'last'); if(navigator.vibrate)navigator.vibrate([40,60,40])},700)}});
     if(j.phase==='over'&&old.phase!=='over'){
-      const r=j.result||{}, s=j.players.map(p=>p.score), m=j.kind==='hand'||j.kind==='hearts'?Math.min(...s):Math.max(...s), champ=j.spades?(r.winner===j.me%2?j.me:-1):s.indexOf(m);
+      const r=j.result||{}, s=j.players.map(p=>p.score), m=j.kind==='hand'||j.kind==='hearts'?Math.min(...s):Math.max(...s), champ=j.spades||j.tarneeb?(r.winner===j.me%2?j.me:-1):s.indexOf(m);
       if(r.hand)setTimeout(()=>handShow(r.winner),450);
       setTimeout(()=>{Snd.play(champ===j.me?'win':'hand'); confetti(); setTimeout(confetti,900)}, r.hand?4600:500);
     }
     if(j.phase==='roundEnd'&&old.phase!=='roundEnd'){
-      const r=j.result||{}, w=j.spades?((r.teams||[])[j.me%2]||{}).points>0:j.hearts?(r.row||[])[j.me]===Math.min(...(r.row||[0])):r.winner===j.me;
+      const r=j.result||{}, w=j.spades?((r.teams||[])[j.me%2]||{}).points>0:j.tarneeb?(r.points||[])[j.me%2]>0:j.hearts?(r.row||[])[j.me]===Math.min(...(r.row||[0])):r.winner===j.me;
       if(r.hand){setTimeout(()=>handShow(r.winner),450)}
       else{setTimeout(()=>Snd.play(w?'win':'lose'),500); if(w)confetti()}
     }
-    if(j.phase==='play'&&old.phase!=='play'){ui.lastSaid=new Set(); Snd.play('deal'); ui.dealing=true; banner(j.settings.rounds&&j.round+1===j.settings.rounds?(ARABIC?'آخر جولة!':'Last round!'):'Round '+(j.round+1)); if(j.turn===j.me&&!j.spades&&!j.hearts)setTimeout(()=>{Snd.play('turn');banner('Your turn')},1600)}
+    if(j.phase==='play'&&old.phase!=='play'){ui.lastSaid=new Set(); Snd.play('deal'); ui.dealing=true; banner(j.settings.rounds&&j.round+1===j.settings.rounds?(ARABIC?'آخر جولة!':'Last round!'):'Round '+(j.round+1)); if(j.turn===j.me&&!JTn(j))setTimeout(()=>{Snd.play('turn');banner('Your turn')},1600)}
     if(j.round!==old.round||j.phase!==old.phase){ui.sel.clear();ui.staged=[]}
     // a fresh hand (new round, or I missed the moment it started): sort it by suit, aces high
     if(j.phase==='play'&&(old.phase!=='play'||j.round!==old.round||ui.newIds.size>=10)){ui.order=[];ui.row2=new Set();sortHand('suit');splitRows()}
@@ -1163,7 +1171,7 @@ function render(){
   const oldR2=$('.hand.r2'), r2h=oldR2?oldR2.offsetHeight:null;
   const oldEls=new Map(); document.querySelectorAll('.hand .c[data-id]').forEach(e=>oldEls.set(e.dataset.id,e));
   const sx=$('#strip'); if(sx)ui.stripX=sx.scrollLeft;
-  app.innerHTML=!V?homeHTML():V.phase==='lobby'?lobbyHTML():isSpades()?spadesHTML():isHearts()?heartsHTML():tableHTML();
+  app.innerHTML=!V?homeHTML():V.phase==='lobby'?lobbyHTML():isSpades()?spadesHTML():isHearts()?heartsHTML():isTarneeb()?tarneebHTML():tableHTML();
   const stp=$('#strip'); if(stp){stp.scrollLeft=ui.stripX||0; const on=stp.querySelector('.on'); if(on){const l=on.offsetLeft-stp.offsetLeft, w=stp.clientWidth; if(ui.stripX==null||l<stp.scrollLeft+10||l+50>stp.scrollLeft+w-10)stp.scrollLeft=l-w/2+25}}
   if(!$('.sheet'))ui.shown=null;
   const sc2=$('.sheet:not(.anim) .scroll'); if(sc2&&st)sc2.scrollTop=st;
@@ -1220,7 +1228,7 @@ function lobbyHTML(){
     <div class="round"><div class="oval"><button class="lchat" data-act="sheet" data-s="chat" aria-label="Chat">${V.chat.length?V.chat.slice(-3).map(m=>`<span class="lm">${avatarEl(V.players[m.from]?V.players[m.from].avatar:[0,0])}<span dir="auto">${esc(m.text)}</span></span>`).join(''):`<span class="lmicon"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-5 4v-4H5a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg></span>`}${ui.unread?`<span class="badge">${ui.unread}</span>`:''}</button></div>${seats}</div>
     <div class="invrow"><button class="ghost invite" data-act="share">📨 ${ARABIC?'ادعُ':'Invite'}</button><button class="ghost codechip" data-act="copy" aria-label="Copy invite link">${esc(V.code)} <span>⧉</span></button></div>
     <div class="gpick ${PICKABLE.length>2?'n3':''}">${PICKABLE.map(k=>`<button class="${V.kind===k?'on':''}" data-act="game" data-k="${k}" ${V.isHost?'':'disabled'} aria-pressed="${V.kind===k}"><span class="gi"><i></i><i></i><i></i><b style="${k==='spades'?'color:#1b1b1b':''}">${k==='hand'?'♥':k==='rummy'?'♣':'♠'}</b></span>${GAME_NAMES[k][ARABIC?1:0]}</button>`).join('')}</div>
-    <div class="rules-mini"><button class="rset" data-act="sheet" data-s="settings" aria-label="Game settings">${highWins()||isHearts()?`<span>🎯 <b>${V.settings.target}</b></span>${isSpades()?`<span>👥 <b>2v2</b></span>`:''}`:`<span>🔁 <b>${V.settings.rounds?V.settings.rounds:'∞'}</b></span><span><b>${V.settings.open}</b> ⬇︎</span><span><b>−${V.settings.win}</b> 🏁</span><span><b>${V.settings.notDown}</b> ✋</span>`}${V.isHost?'<i class="gear">⚙︎</i>':''}</button><button class="ghost q" data-act="sheet" data-s="rules" aria-label="Rules">?</button></div>
+    <div class="rules-mini"><button class="rset" data-act="sheet" data-s="settings" aria-label="Game settings">${highWins()||isHearts()?`<span>🎯 <b>${V.settings.target}</b></span>${isSpades()||isTarneeb()?`<span>👥 <b>2v2</b></span>`:''}`:`<span>🔁 <b>${V.settings.rounds?V.settings.rounds:'∞'}</b></span><span><b>${V.settings.open}</b> ⬇︎</span><span><b>−${V.settings.win}</b> 🏁</span><span><b>${V.settings.notDown}</b> ✋</span>`}${V.isHost?'<i class="gear">⚙︎</i>':''}</button><button class="ghost q" data-act="sheet" data-s="rules" aria-label="Rules">?</button></div>
     ${V.isHost?`<button class="big" data-act="start" ${n<2&&!isFour()?'disabled':''}>${n<2&&!isFour()?'…':(ARABIC?'وزّع الورق':'Deal')}</button>`:`<div class="wait">${avatarEl(V.players[0].avatar)}<span class="dots"><i></i><i></i><i></i></span></div>`}
     <div class="status err">${esc(ui.err)}</div>
   </div>${sheetHTML()}`;
@@ -1416,6 +1424,52 @@ function heartsEndHTML(over){
     ${rows}${scoreTable()}</div>
     ${V.isHost?(over?`<button data-act="again">${ARABIC?'نلعب مرة ثانية':'Play again'}</button>`:'<button data-act="next">Deal next round</button>'):`<div class="status">${over?(ARABIC?'ننتظر المضيف…':'Waiting for the host to start again…'):'Waiting for '+esc(P[0].name)+' to deal…'}</div>`}</div>`;
 }
+// Tarneeb: two teams bid 7 to 13 tricks; the winner picks the trump suit (the tarneeb).
+const SUITS=['♠','♥','♦','♣'], SUITN=[['Spades','سبيد'],['Hearts','كبة'],['Diamonds','ديناري'],['Clubs','سباتي']];
+const suitHTML=s=>`<span class="st ${s===1||s===2?'red':''}">${SUITS[s]}</span>`;
+function tarneebHTML(){
+  const P=V.players, S=V.tarneeb, I=P[V.me], playing=V.phase==='play', myTurn=playing&&V.turn===V.me;
+  const bidding=playing&&S.stage==='bid', picking=playing&&S.stage==='trump', canPlay=myTurn&&S.stage==='trick', legal=new Set(S.legal||[]);
+  const usT=V.me%2, short=s=>esc(String(s).replace(/^Bot /,'')), H=S.high;
+  const chip=i=>{const b=S.bids[i]; if(bidding||picking)return b==null?`<span class="bidc wait">${bidding&&V.turn===i?'…':'–'}</span>`:`<span class="bidc ${b?'':'wait'}">${b?b:(ARABIC?'باس':'Pass')}</span>`;
+    return `<span class="bidc">${H&&H.seat===i?`🎯${H.n} · `:''}${S.tricks[i]}</span>`};
+  const seats=[1,2,3].map(k=>{const i=(V.me+k)%4, p=P[i], pos=['l','t','r'][k-1];
+    return `<button class="sseat s-${pos} ${playing&&V.turn===i?'turn':''} ${k===2?'mate':''}" data-seat="${i}" data-act="target" data-i="${i}" aria-label="${esc(p.name)}${k===2?', your partner':''}">${avatarEl(p.avatar,'',i,p.count)}<span class="nm"><bdi>${short(p.name)}</bdi>${k===2?' 🤝':''}</span>${chip(i)}${bubbleHTML(i)}</button>`}).join('');
+  const T=S.teams||[{score:0},{score:0}];
+  const contract=H&&S.trump!=null?`<span class="ct">${short(P[H.seat].name)} ${H.n} ${suitHTML(S.trump)}</span>`:H?`<span class="ct">${ARABIC?'أعلى':'High'}: ${short(P[H.seat].name)} ${H.n}</span>`:`<span class="ct">🎯 ${V.settings.target}</span>`;
+  const teams=`<div class="teams"><span class="us">${ARABIC?'نحن':'Us'} <b>${fmt(T[usT].score)}</b></span>${contract}<span>${ARABIC?'هم':'Them'} <b>${fmt(T[1-usT].score)}</b></span></div>`;
+  const trick=(S.trick||[]).map((t,n)=>{const k=(t.seat-V.me+4)%4; return `<div class="tc k${k} ${ui.newTrick&&ui.newTrick.has(t.seat)?'in':''} ${S.trick.length===4&&S.trickWinner===t.seat?'win':''}" style="z-index:${n+1}">${cardHTML(t.card)}<span class="tcn">${k===0?'You':short(V.players[t.seat].name)}</span></div>`}).join('');
+  const min=H?H.n+1:7;
+  const bidp=bidding&&myTurn?`<div class="bidp"><div class="bq">${ARABIC?'كم لمّة بتاخذ مع شريكك؟':'How many tricks will your team take?'}</div>${H?`<div class="sub" style="text-align:center;margin:-4px 0 8px">${ARABIC?'أعلى طلب':'Highest bid'}: ${short(P[H.seat].name)} ${H.n}</div>`:''}<div class="bgrid tb">
+    <button class="ghost nil" data-act="bid" data-n="0">${ARABIC?'باس':'Pass'}</button>${[7,8,9,10,11,12,13].map(n=>`<button class="ghost" data-act="bid" data-n="${n}" ${n<min?'disabled':''}>${n}</button>`).join('')}</div></div>`
+    :picking&&myTurn?`<div class="bidp"><div class="bq">${ARABIC?'اختر الطرنيب':'Pick the tarneeb (trump suit)'}</div><div class="bgrid tsu">${[0,1,2,3].map(x=>`<button class="ghost" data-act="trump" data-s="${x}">${suitHTML(x)}<small>${(I.hand||[]).filter(c=>c.s===x).length}</small></button>`).join('')}</div></div>`:'';
+  const cards=handOrder(), G=handGeom(Math.max(1,cards.length));
+  const hand=`<div class="hands"><div class="hand r1 ${G.step<G.cw*.56?'tight':''}" data-row="1" style="--cw:${G.cw}px;width:${G.W.toFixed(1)}px;height:${G.ch+30}px" data-step="${G.step}">${cards.map((c,x)=>{const t=x-(cards.length-1)/2;
+    return cardHTML(c,(ui.sel.has(c.id)?'sel ':'')+(canPlay&&!legal.has(c.id)?'no ':'')+(S.trump!=null&&c.s===S.trump?'trp ':'')+(ui.newIds.has(c.id)||ui.dealing?'new ':'')+(ui.dealing?'dl ':''),`data-act="card" data-id="${c.id}" style="left:${(x*G.step).toFixed(1)}px;--r:${(t*.7).toFixed(1)}deg;--y:${(t*t*.12).toFixed(1)}px;${ui.dealing?`animation-delay:${x*45}ms`:''}"`)}).join('')}</div></div>`;
+  const selOK=canPlay&&ui.sel.size===1&&legal.has([...ui.sel][0]);
+  const actions=canPlay?`<button class="act lay" data-act="playcard" ${selOK?'':'disabled'}><svg class="bi" viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="14" rx="2"/><path d="M12 22v-3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${ARABIC?'العب':'Play'}</span></button>`:'';
+  const status=ui.err?ui.err:V.phase!=='play'?V.last:bidding?(myTurn?(ARABIC?'دورك: اطلب أو باس':'Your turn: bid or pass'):V.last):picking?(myTurn?(ARABIC?'اختر الطرنيب':'Pick the tarneeb'):short(P[V.turn].name)+(ARABIC?' يختار الطرنيب…':' is picking the tarneeb…')):myTurn?(S.trick.length===4||!S.trick.length?(ARABIC?'دورك: ابدأ اللمّة':'Your turn: lead a card'):(ARABIC?'دورك: العب ورقة':'Your turn: play a card')):V.last;
+  const mine=S.bids[V.me];
+  return `<div id="table">
+    ${topbarHTML()}
+    <div class="mid spd trb ${playing?'playing':''}">${seats}<div class="trk">${trick}</div>${bidp}${teams}</div>
+    <div class="bottom">
+      <div class="status ${ui.err?'err':''}">${esc(status)}</div>
+      <div class="mebar"><div class="me ${myTurn?'turn':''}" data-seat="${V.me}" data-act="sheet" data-s="me" aria-label="Change your look or mood">${avatarEl(I.avatar,'',V.me)}<span><bdi>${esc(I.name)}</bdi> · <bdi class="sc">${bidding||picking?(mine==null?'–':mine?mine:(ARABIC?'باس':'Pass')):(H&&H.seat===V.me?'🎯'+H.n+' · ':'')+S.tricks[V.me]}</bdi></span>${bubbleHTML(V.me)}</div><div class="actions">${actions}</div></div>
+      ${hand}
+    </div>
+  </div>${V.phase==='roundEnd'&&!ui.sheet?tarneebEndHTML(false):V.phase==='over'&&!ui.sheet?tarneebEndHTML(true):''}${sheetHTML()}`;
+}
+function tarneebEndHTML(over){
+  const P=V.players, S=V.tarneeb, r=V.result||{}, usT=V.me%2, nm=i=>esc(P[i].name.replace(/^Bot /,''));
+  const team=t=>{const bt=t===r.bidTeam, pts=(r.points||[])[t]||0;
+    return `<div class="tm ${t===usT?'us':''}"><h3><span>${t===usT?(ARABIC?'نحن':'Us'):(ARABIC?'هم':'Them')}: ${nm(t)} & ${nm(t+2)}</span><span>${fmt(S.teams[t].score)}</span></h3><div class="ln">
+      ${bt?`${ARABIC?'الطلب':'Bid'} ${r.bid} ${suitHTML(r.trump)} · `:''}${ARABIC?'أخذوا':'Took'} ${(r.took||[])[t]||0}${bt?(r.made?' ✓':' ✗'):''} · ${ARABIC?'هذه الجولة':'This round'} <b style="color:var(--text)">${pts>0?'+':''}${fmt(pts)}</b></div></div>`};
+  const win=r.winner, title=over?(win===usT?(ARABIC?'🏆 فزنا!':'🏆 You win!'):(ARABIC?'خسرنا هالمرة':'They win this time')):(r.made?(ARABIC?'الطلب نجح':'Bid made'):(ARABIC?'الطلب خسر':'Bid missed'));
+  return `<div class="scrim"></div><div class="sheet full spd-end ${opening((over?'over':'end')+V.history.length)}"><h2>${title}</h2><div class="scroll">
+    ${team(r.bidTeam)}${team(1-r.bidTeam)}${scoreTable()}</div>
+    ${V.isHost?(over?`<button data-act="again">${ARABIC?'نلعب مرة ثانية':'Play again'}</button>`:'<button data-act="next">Deal next round</button>'):`<div class="status">${over?(ARABIC?'ننتظر المضيف…':'Waiting for the host to start again…'):'Waiting for '+esc(P[0].name)+' to deal…'}</div>`}</div>`;
+}
 function topbarHTML(){
   const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches, fs=!!document.fullscreenElement;
   return `<div class="topbar"><span class="title">Round ${V.round+1}${V.settings.rounds?'<small>/'+V.settings.rounds+'</small>':''}</span>
@@ -1467,7 +1521,7 @@ function fitCards(raw){
 function bubbleHTML(i){const b=ui.bubbles[i]; if(!b||b.until<Date.now())return ''; return `<span class="bubble"><span dir="auto">${esc(b.m.text)}</span>${b.m.tr?`<small dir="auto">${esc(b.m.tr)}</small>`:''}</span>`}
 const fmt=n=>n<0?'−'+Math.abs(n):String(n);
 function scoreTable(){
-  if(isSpades()){const u=V.me%2, T=V.spades.teams; return `<div class="scroll"><table><thead><tr><th>Round</th><th>${ARABIC?'نحن':'Us'}</th><th>${ARABIC?'هم':'Them'}</th></tr></thead><tbody>${V.history.map((r,n)=>`<tr><td>${n+1}</td><td>${fmt(r[u])}</td><td>${fmt(r[1-u])}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td>${fmt(T[u].score)}</td><td>${fmt(T[1-u].score)}</td></tr></tfoot></table></div>`}
+  if(isSpades()||isTarneeb()){const u=V.me%2, T=(V.spades||V.tarneeb).teams; return `<div class="scroll"><table><thead><tr><th>Round</th><th>${ARABIC?'نحن':'Us'}</th><th>${ARABIC?'هم':'Them'}</th></tr></thead><tbody>${V.history.map((r,n)=>`<tr><td>${n+1}</td><td>${fmt(r[u])}</td><td>${fmt(r[1-u])}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td>${fmt(T[u].score)}</td><td>${fmt(T[1-u].score)}</td></tr></tfoot></table></div>`}
   const P=V.players, lead=leader();
   return `<div class="scroll"><table><thead><tr><th>Round</th>${P.map(p=>`<th>${esc(p.name.replace(/^Bot /,''))}</th>`).join('')}</tr></thead><tbody>${V.history.map((r,n)=>`<tr><td>${n+1}</td>${r.map(x=>`<td style="${(isRummy()?x>0:x<0)?'color:var(--brass2);font-weight:700':''}">${fmt(x)}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr><td>Total</td>${P.map((p,i)=>`<td>${i===lead?'👑 ':''}${fmt(p.score)}</td>`).join('')}</tr></tfoot></table></div>`;
 }
@@ -1509,7 +1563,7 @@ function sheetHTML(){
     <form class="row" data-form="chat"><input id="chatbox" maxlength="200" placeholder="Message…" autocomplete="off" dir="auto"><button style="flex:none">Send</button></form>`;
   if(ui.sheet==='settings'){const S=V.settings, h=V.isHost, row=(ico,lb,k,vals,f)=>`<div class="setrow"><div class="ico">${ico}</div><div><div class="lb">${lb}</div><div class="chiprow">${vals.map(v=>`<button class="ghost ${S[k]===v?'on':''}" data-act="rule" data-k="${k}" data-v="${v}" ${h?'':'disabled'}>${f(v)}</button>`).join('')}</div></div></div>`;
     body=highWins()||isHearts()?`<h2>⚙︎ ${ARABIC?'إعدادات اللعبة':'Game settings'}</h2><div class="scroll">
-      ${row('🎯',isHearts()?(ARABIC?'تنتهي عند':'Game ends at'):(ARABIC?'نلعب حتى':'Play to'),'target',isHearts()?[50,100]:[300,500],v=>v)}
+      ${row('🎯',isHearts()?(ARABIC?'تنتهي عند':'Game ends at'):(ARABIC?'نلعب حتى':'Play to'),'target',isHearts()?[50,100]:isTarneeb()?[31,41]:[300,500],v=>v)}
       <div class="sub" style="text-align:center;margin-top:8px">${h?(isHearts()?(ARABIC?'أقل نقاط يفوز':'Lowest score wins'):(ARABIC?'أعلى نقاط يفوز':'Highest score wins')):(ARABIC?'المضيف يختار الإعدادات':'The host picks the settings')}</div></div>`:`<h2>⚙︎ ${ARABIC?'إعدادات اللعبة':'Game settings'}</h2><div class="scroll">
       ${row('🔁',ARABIC?'عدد الجولات':'Rounds','rounds',[5,10,15,0],v=>v||'∞')}
       ${row('⬇︎',ARABIC?'نقاط أول نزلة':'Points needed to lay down first','open',[31,41,51,71],v=>v)}
@@ -1533,7 +1587,15 @@ function sheetHTML(){
     <button class="ghost" data-act="sheet" data-s="rules">How to play</button>
     <button class="ghost" data-act="share">Invite players</button>
     <button class="ghost" data-act="leave">Leave this game</button>`;
-  if(ui.sheet==='rules'&&isHearts())body=`<h2>How to play Hearts</h2><div class="scroll sub" style="font-size:14px;color:var(--text)">
+  if(ui.sheet==='rules'&&isTarneeb())body=`<h2>How to play Tarneeb</h2><div class="scroll sub" style="font-size:14px;color:var(--text)">
+    <p>Four players in two teams. Your partner sits across from you (🤝). Empty seats are filled with bots. Everyone gets 13 cards.</p>
+    <p><b>Bidding:</b> going round the table, bid how many tricks your team will take (7 to 13), or pass. Each bid must be higher than the last. Once you pass you are out of the bidding. If everyone passes, the cards are dealt again.</p>
+    <p><b>The tarneeb:</b> whoever wins the bid picks the trump suit and leads the first card.</p>
+    <p><b>Playing:</b> everyone must play the same suit as the first card if they can. If you can't, play anything, including a trump. The highest trump wins the trick; with no trump, the highest card of the suit led wins. Aces are high.</p>
+    <p><b>Scoring:</b> if the bidding team takes at least what it bid, it scores the tricks it took. If not, it loses the amount it bid and the other team scores the tricks it took.</p>
+    <p>First team to ${V.settings.target} wins.</p>
+    <p>Tap a player to throw something at them, or ring the bell if they are slow.</p></div>`;
+  else if(ui.sheet==='rules'&&isHearts())body=`<h2>How to play Hearts</h2><div class="scroll sub" style="font-size:14px;color:var(--text)">
     <p>Four players, each on their own. Empty seats are filled with bots. Everyone gets 13 cards. <b>Low score wins.</b></p>
     <p><b>Passing:</b> before each round, pick 3 cards to pass: left, then right, then across, then no pass, and round again. Get rid of high hearts and the Q♠.</p>
     <p><b>Playing:</b> whoever has the 2♣ leads it. Everyone must play the same suit as the first card if they can. The highest card of that suit wins the trick and leads next. Aces are high.</p>
@@ -1659,6 +1721,10 @@ document.addEventListener('click',e=>{
     if(!ok&&V.turn===V.me&&S.stage==='trick'){const hand=(V.players[V.me].hand||[]), lead=S.trick.length&&S.trick.length<4?S.trick[0].card.s:null;
       ui.err=S.trickNo===0&&lead==null?(ARABIC?'ابدأ بـ ٢ ♣':'Lead the 2♣ to start'):lead!=null&&hand.some(c=>c.s===lead)?(ARABIC?'لازم تلعب نفس النوع':'Follow suit if you can'):lead!=null?(ARABIC?'ممنوع ♥ أو الملكة ♠ في أول لمّة':'No hearts or Q♠ on the first trick'):(ARABIC?'ما تقدر تبدأ بكبة قبل ما تنكسر':'Hearts are not broken yet'); Snd.play('err'); return render()}
     ui.sel=new Set(ok||V.turn!==V.me?[id]:[]); return render()}
+  if(a==='card'&&isTarneeb()){if(Date.now()<noClickUntil)return; const id=+d.id, S=V.tarneeb, ok=V.turn===V.me&&S.stage==='trick'&&(S.legal||[]).includes(id);
+    if(ok&&ui.sel.has(id)){ui.sel.clear(); return post({action:'play',id})}
+    if(!ok&&V.turn===V.me&&S.stage==='trick'){ui.err=ARABIC?'لازم تلعب نفس النوع':'Follow suit if you can'; Snd.play('err'); return render()}
+    ui.sel=new Set(ok||V.turn!==V.me?[id]:[]); return render()}
   if(a==='card'&&isSpades()){if(Date.now()<noClickUntil)return; const id=+d.id, S=V.spades, ok=V.turn===V.me&&S.stage==='trick'&&(S.legal||[]).includes(id);
     if(ok&&ui.sel.has(id)){ui.sel.clear(); return post({action:'play',id})}
     if(!ok&&V.turn===V.me&&S.stage==='trick'){ui.err=(S.trick.length&&S.trick.length<4)?(ARABIC?'لازم تلعب نفس النوع':'Follow suit if you can'):(ARABIC?'ما تقدر تبدأ بسبيد قبل ما ينكسر':'Spades are not broken yet'); Snd.play('err'); return render()}
@@ -1669,7 +1735,8 @@ document.addEventListener('click',e=>{
     ui.tap={id,t:now}; ui.sel.has(id)?ui.sel.delete(id):ui.sel.add(id); return render()}
   if(a==='grp'){ui.skip.has(d.k)?ui.skip.delete(d.k):ui.skip.add(d.k); return render()}
   if(a==='draw'){if(V.turn===V.me&&!V.drew&&!ui.busy){Snd.play('draw'); optFly('<span class="c back"></span>',rectOf('deck'),nextSlot()); return post({action:'draw'})} return}
-  if(a==='bid'){if(!isSpades()||V.turn!==V.me)return; return post({action:'bid',n:+d.n})}
+  if(a==='bid'){if(!(isSpades()||isTarneeb())||V.turn!==V.me)return; return post({action:'bid',n:+d.n})}
+  if(a==='trump'){if(!isTarneeb()||V.turn!==V.me)return; Snd.play('lay'); return post({action:'trump',s:+d.s})}
   if(a==='passgo'){if(!isHearts()||ui.sel.size!==3)return; const ids=[...ui.sel]; ui.sel.clear(); Snd.play('whoosh'); return post({action:'pass',ids})}
   if(a==='playcard'){const id=[...ui.sel][0]; if(id==null)return; ui.sel.clear(); return post({action:'play',id})}
   if(a==='dig'){const dd=+d.d; if(!(V.turn===V.me&&!V.drew&&!V.noTake&&!ui.busy))return; if(ui.dig!==dd){ui.dig=dd; return render()} ui.dig=null; Snd.play('draw'); return post({action:'take',depth:dd})}

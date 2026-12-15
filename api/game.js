@@ -99,6 +99,7 @@ module.exports = async function handler(req, res) {
         case 'bid': E.bid(g, b.pid, b.n); break;
         case 'play': E.play(g, b.pid, b.id); break;
         case 'pass': E.pass(g, b.pid, b.ids); break;
+        case 'trump': E.trump(g, b.pid, b.s); break;
         case 'putback': E.putback(g, b.pid); break;
         case 'lay': E.lay(g, b.pid, b.groups); break;
         case 'add': E.add(g, b.pid, b.meld, b.ids, b.side === 'lo' ? 'lo' : 'hi', b.mid); break;
