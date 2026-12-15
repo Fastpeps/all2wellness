@@ -479,6 +479,12 @@ button.big{min-height:56px;font-size:18px;border-radius:16px}
 .spd .s-t{top:10px;left:50%;transform:translateX(-50%)}
 .spd .s-l{left:8px;top:44%;transform:translateY(-50%)}
 .spd .s-r{right:8px;top:44%;transform:translateY(-50%)}
+.spd.hrt .bidc.hc i{font-style:normal;color:#ff8a9a}
+.lp.hp{border-color:#ff6b81}
+.spd .passp{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);text-align:center;z-index:3;width:min(58%,260px);box-sizing:border-box;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.spd .passp .pa{font:800 34px/1 var(--display);color:var(--brass2);animation:pnudge 1.4s ease-in-out infinite}
+@keyframes pnudge{50%{transform:scale(1.15)}}
+.spd .passp .bq{font-weight:700;margin-top:6px}
 .spd .teams{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;gap:8px;z-index:2;pointer-events:none}
 .spd .teams span{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:3px 10px;font-size:13px;color:var(--muted);white-space:nowrap}
 .spd .teams b{color:var(--brass2);font-family:var(--display);font-size:15px}
@@ -689,10 +695,12 @@ function moodOf(a){return AO.fix(a)[1]}
 // Which game the table is playing. Hand: lowest score wins. Rummy: highest score wins.
 const isRummy=()=>V&&V.kind==='rummy';
 const isSpades=()=>V&&V.kind==='spades';
+const isHearts=()=>V&&V.kind==='hearts';
+const isFour=()=>isSpades()||isHearts();   // four-seat trick games
 // Games shown in the waiting room's picker.
-const PICKABLE=['hand','rummy','spades'];
+const PICKABLE=['hand','rummy','spades','hearts'];
 const highWins=()=>V&&(V.kind==='rummy'||V.kind==='spades');
-const GAME_NAMES={hand:['Hand','هاند'],rummy:['Rummy 500','ريمي ٥٠٠'],spades:['Spades','سبيدز']};
+const GAME_NAMES={hand:['Hand','هاند'],rummy:['Rummy 500','ريمي ٥٠٠'],spades:['Spades','سبيدز'],hearts:['Hearts','هارتس']};
 function leader(){ if(!V||!V.history.length)return -1; const s=V.players.map(p=>p.score), m=highWins()?Math.max(...s):Math.min(...s); return s.filter(x=>x===m).length===1?s.indexOf(m):-1 }
 function avatarEl(a,cls,seat,count){
   let inner='', outer='', inner0='';
@@ -931,14 +939,16 @@ function accept(j){
     const before=new Set(((old.players[old.me]||{}).hand||[]).map(c=>c.id));
     ui.newIds=new Set(myHand.filter(c=>!before.has(c.id)).map(c=>c.id));
     const BACK='<span class="c back"></span>';
-    if(j.spades&&old.spades&&j.round===old.round){
-      const a=old.spades.trick||[], b=j.spades.trick||[];
+    const JT=j.spades||j.hearts, OT=old.spades||old.hearts;
+    if(JT&&OT&&j.round===old.round){
+      const a=OT.trick||[], b=JT.trick||[];
       const fresh=b.length===4&&a.length===4&&a.map(t=>t.card.id).join()===b.map(t=>t.card.id).join()?[]:b.filter(t=>!a.some(x=>x.card.id===t.card.id));
       ui.newTrick=new Set(fresh.map(t=>t.seat)); if(fresh.length)Snd.play('card');
-      if(b.length===4&&!(a.length===4&&fresh.length===0)&&fresh.length){const w=j.spades.trickWinner; setTimeout(()=>{Snd.play((w%2)===(j.me%2)?'lay':'tick')},450)}
-      if(j.phase==='play'&&j.turn===j.me&&(old.turn!==j.me||old.spades.stage!==j.spades.stage)){setTimeout(()=>{Snd.play('turn');banner(j.spades.stage==='bid'?(ARABIC?'دورك تطلب':'Your bid'):'Your turn')},fresh.length?500:150); if(navigator.vibrate)navigator.vibrate(60)}
+      if(b.length===4&&!(a.length===4&&fresh.length===0)&&fresh.length){const w=JT.trickWinner, good=j.hearts?!b.some(t=>t.card.s===1||(t.card.s===0&&t.card.r===12))||w!==j.me:(w%2)===(j.me%2); setTimeout(()=>{Snd.play(good?'lay':'tick')},450)}
+      if(j.hearts&&JT.stage==='trick'&&OT.stage==='pass'){ui.order=[];ui.sel.clear();sortHand('suit');Snd.play('deal'); banner(ARABIC?'وصلتك ٣ أوراق':'3 cards passed to you')}
+      else if(j.phase==='play'&&j.turn===j.me&&(old.turn!==j.me||OT.stage!==JT.stage)){setTimeout(()=>{Snd.play('turn');banner(JT.stage==='bid'?(ARABIC?'دورك تطلب':'Your bid'):'Your turn')},fresh.length?500:150); if(navigator.vibrate)navigator.vibrate(60)}
     }
-    if(!j.spades&&old.phase==='play'&&j.round===old.round&&(j.phase==='play'||j.phase==='roundEnd'||j.phase==='over')){
+    if(!JT&&old.phase==='play'&&j.round===old.round&&(j.phase==='play'||j.phase==='roundEnd'||j.phase==='over')){
       const who=old.turn, moved=j.turn!==old.turn||j.phase==='roundEnd'||j.phase==='over';
       const mine=who===j.me, got=[...ui.newIds][0];
       const optSrc=()=>{const o=ui.opt; return o?{opt:1,...o.to,optEl:o.el}:null};
@@ -957,20 +967,20 @@ function accept(j){
     }
     // someone is down to their last card: everyone hears about it
     // "1 card left" is announced for other players only, and once per player per round
-    if(j.phase==='play'&&j.round===old.round&&!j.spades)j.players.forEach((p,i)=>{const was=(old.players[i]||{}).count, key=j.round+':'+i; if(p.count===1&&was!==1&&i!==j.me&&!(ui.lastSaid||(ui.lastSaid=new Set())).has(key)){ui.lastSaid.add(key);
+    if(j.phase==='play'&&j.round===old.round&&!JT)j.players.forEach((p,i)=>{const was=(old.players[i]||{}).count, key=j.round+':'+i; if(p.count===1&&was!==1&&i!==j.me&&!(ui.lastSaid||(ui.lastSaid=new Set())).has(key)){ui.lastSaid.add(key);
       const nm=i===j.me?(ARABIC?'باقي لك ورقة وحدة!':'You have 1 card left!'):`${p.name.replace(/^Bot /,'')}: ${ARABIC?'باقي ورقة وحدة!':'1 card left!'}`;
       setTimeout(()=>{Snd.play('last'); banner('🂠 '+nm,'last'); if(navigator.vibrate)navigator.vibrate([40,60,40])},700)}});
     if(j.phase==='over'&&old.phase!=='over'){
-      const r=j.result||{}, s=j.players.map(p=>p.score), m=j.kind==='hand'?Math.min(...s):Math.max(...s), champ=j.spades?(r.winner===j.me%2?j.me:-1):s.indexOf(m);
+      const r=j.result||{}, s=j.players.map(p=>p.score), m=j.kind==='hand'||j.kind==='hearts'?Math.min(...s):Math.max(...s), champ=j.spades?(r.winner===j.me%2?j.me:-1):s.indexOf(m);
       if(r.hand)setTimeout(()=>handShow(r.winner),450);
       setTimeout(()=>{Snd.play(champ===j.me?'win':'hand'); confetti(); setTimeout(confetti,900)}, r.hand?4600:500);
     }
     if(j.phase==='roundEnd'&&old.phase!=='roundEnd'){
-      const r=j.result||{}, w=j.spades?((r.teams||[])[j.me%2]||{}).points>0:r.winner===j.me;
+      const r=j.result||{}, w=j.spades?((r.teams||[])[j.me%2]||{}).points>0:j.hearts?(r.row||[])[j.me]===Math.min(...(r.row||[0])):r.winner===j.me;
       if(r.hand){setTimeout(()=>handShow(r.winner),450)}
       else{setTimeout(()=>Snd.play(w?'win':'lose'),500); if(w)confetti()}
     }
-    if(j.phase==='play'&&old.phase!=='play'){ui.lastSaid=new Set(); Snd.play('deal'); ui.dealing=true; banner(j.settings.rounds&&j.round+1===j.settings.rounds?(ARABIC?'آخر جولة!':'Last round!'):'Round '+(j.round+1)); if(j.turn===j.me&&!j.spades)setTimeout(()=>{Snd.play('turn');banner('Your turn')},1600)}
+    if(j.phase==='play'&&old.phase!=='play'){ui.lastSaid=new Set(); Snd.play('deal'); ui.dealing=true; banner(j.settings.rounds&&j.round+1===j.settings.rounds?(ARABIC?'آخر جولة!':'Last round!'):'Round '+(j.round+1)); if(j.turn===j.me&&!j.spades&&!j.hearts)setTimeout(()=>{Snd.play('turn');banner('Your turn')},1600)}
     if(j.round!==old.round||j.phase!==old.phase){ui.sel.clear();ui.staged=[]}
     // a fresh hand (new round, or I missed the moment it started): sort it by suit, aces high
     if(j.phase==='play'&&(old.phase!=='play'||j.round!==old.round||ui.newIds.size>=10)){ui.order=[];ui.row2=new Set();sortHand('suit');splitRows()}
@@ -1153,7 +1163,7 @@ function render(){
   const oldR2=$('.hand.r2'), r2h=oldR2?oldR2.offsetHeight:null;
   const oldEls=new Map(); document.querySelectorAll('.hand .c[data-id]').forEach(e=>oldEls.set(e.dataset.id,e));
   const sx=$('#strip'); if(sx)ui.stripX=sx.scrollLeft;
-  app.innerHTML=!V?homeHTML():V.phase==='lobby'?lobbyHTML():isSpades()?spadesHTML():tableHTML();
+  app.innerHTML=!V?homeHTML():V.phase==='lobby'?lobbyHTML():isSpades()?spadesHTML():isHearts()?heartsHTML():tableHTML();
   const stp=$('#strip'); if(stp){stp.scrollLeft=ui.stripX||0; const on=stp.querySelector('.on'); if(on){const l=on.offsetLeft-stp.offsetLeft, w=stp.clientWidth; if(ui.stripX==null||l<stp.scrollLeft+10||l+50>stp.scrollLeft+w-10)stp.scrollLeft=l-w/2+25}}
   if(!$('.sheet'))ui.shown=null;
   const sc2=$('.sheet:not(.anim) .scroll'); if(sc2&&st)sc2.scrollTop=st;
@@ -1199,7 +1209,7 @@ const SEATPOS=[[50,100],[3,58],[20,4],[80,4],[97,58]];
 // Spades has four seats: your partner sits straight across, the other team left and right.
 const SEATPOS4=[[50,100],[3,52],[50,2],[97,52]];
 function lobbyHTML(){
-  const N=isSpades()&&V.players.length<=4?4:5, n=V.players.length, order=[...Array(N).keys()].map(k=>(V.me+k)%N);
+  const N=isFour()&&V.players.length<=4?4:5, n=V.players.length, order=[...Array(N).keys()].map(k=>(V.me+k)%N);
   const seats=order.map((i,k)=>{const p=V.players[i], pos=(N===4?SEATPOS4:SEATPOS)[k], st=`left:${pos[0]}%;top:${pos[1]}%`;
     if(p&&i===V.me)return `<button class="lseat mine" style="${st}" data-act="sheet" data-s="me" aria-label="Change your character">${avatarEl(p.avatar,'big')}<span class="edit">✎</span><b>${esc(p.name)}</b></button>`;
     if(p)return `<div class="lseat" style="${st}">${avatarEl(p.avatar,i===V.me?'big':'')}${p.bot&&V.isHost?`<button class="rm" data-act="removebot" data-i="${i}" aria-label="Remove ${esc(p.name)}">✕</button>`:''}<b>${esc(p.name)}</b></div>`;
@@ -1210,8 +1220,8 @@ function lobbyHTML(){
     <div class="round"><div class="oval"><button class="lchat" data-act="sheet" data-s="chat" aria-label="Chat">${V.chat.length?V.chat.slice(-3).map(m=>`<span class="lm">${avatarEl(V.players[m.from]?V.players[m.from].avatar:[0,0])}<span dir="auto">${esc(m.text)}</span></span>`).join(''):`<span class="lmicon"><svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 012 2v8a2 2 0 01-2 2h-8l-5 4v-4H5a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg></span>`}${ui.unread?`<span class="badge">${ui.unread}</span>`:''}</button></div>${seats}</div>
     <div class="invrow"><button class="ghost invite" data-act="share">📨 ${ARABIC?'ادعُ':'Invite'}</button><button class="ghost codechip" data-act="copy" aria-label="Copy invite link">${esc(V.code)} <span>⧉</span></button></div>
     <div class="gpick ${PICKABLE.length>2?'n3':''}">${PICKABLE.map(k=>`<button class="${V.kind===k?'on':''}" data-act="game" data-k="${k}" ${V.isHost?'':'disabled'} aria-pressed="${V.kind===k}"><span class="gi"><i></i><i></i><i></i><b style="${k==='spades'?'color:#1b1b1b':''}">${k==='hand'?'♥':k==='rummy'?'♣':'♠'}</b></span>${GAME_NAMES[k][ARABIC?1:0]}</button>`).join('')}</div>
-    <div class="rules-mini"><button class="rset" data-act="sheet" data-s="settings" aria-label="Game settings">${highWins()?`<span>🎯 <b>${V.settings.target}</b></span>${isSpades()?`<span>👥 <b>2v2</b></span>`:''}`:`<span>🔁 <b>${V.settings.rounds?V.settings.rounds:'∞'}</b></span><span><b>${V.settings.open}</b> ⬇︎</span><span><b>−${V.settings.win}</b> 🏁</span><span><b>${V.settings.notDown}</b> ✋</span>`}${V.isHost?'<i class="gear">⚙︎</i>':''}</button><button class="ghost q" data-act="sheet" data-s="rules" aria-label="Rules">?</button></div>
-    ${V.isHost?`<button class="big" data-act="start" ${n<2&&!isSpades()?'disabled':''}>${n<2&&!isSpades()?'…':(ARABIC?'وزّع الورق':'Deal')}</button>`:`<div class="wait">${avatarEl(V.players[0].avatar)}<span class="dots"><i></i><i></i><i></i></span></div>`}
+    <div class="rules-mini"><button class="rset" data-act="sheet" data-s="settings" aria-label="Game settings">${highWins()||isHearts()?`<span>🎯 <b>${V.settings.target}</b></span>${isSpades()?`<span>👥 <b>2v2</b></span>`:''}`:`<span>🔁 <b>${V.settings.rounds?V.settings.rounds:'∞'}</b></span><span><b>${V.settings.open}</b> ⬇︎</span><span><b>−${V.settings.win}</b> 🏁</span><span><b>${V.settings.notDown}</b> ✋</span>`}${V.isHost?'<i class="gear">⚙︎</i>':''}</button><button class="ghost q" data-act="sheet" data-s="rules" aria-label="Rules">?</button></div>
+    ${V.isHost?`<button class="big" data-act="start" ${n<2&&!isFour()?'disabled':''}>${n<2&&!isFour()?'…':(ARABIC?'وزّع الورق':'Deal')}</button>`:`<div class="wait">${avatarEl(V.players[0].avatar)}<span class="dots"><i></i><i></i><i></i></span></div>`}
     <div class="status err">${esc(ui.err)}</div>
   </div>${sheetHTML()}`;
 }
@@ -1368,6 +1378,44 @@ function spadesEndHTML(over){
     ${team(usT)}${team(1-usT)}${scoreTable()}</div>
     ${V.isHost?(over?`<button data-act="again">${ARABIC?'نلعب مرة ثانية':'Play again'}</button>`:'<button data-act="next">Deal next round</button>'):`<div class="status">${over?(ARABIC?'ننتظر المضيف…':'Waiting for the host to start again…'):'Waiting for '+esc(P[0].name)+' to deal…'}</div>`}</div>`;
 }
+// Hearts: everyone for themselves. Pass 3 cards, then avoid taking hearts (1 each) and the queen of spades (13).
+const PASSNAME=d=>[ARABIC?'بدون تمرير':'no pass',ARABIC?'لليسار':'left',ARABIC?'للمقابل':'across',ARABIC?'لليمين':'right'][d];
+const PASSARROW=d=>['','←','↑','→'][d];
+function heartsHTML(){
+  const P=V.players, S=V.hearts, I=P[V.me], playing=V.phase==='play', myTurn=playing&&V.turn===V.me;
+  const passing=playing&&S.stage==='pass', iPassed=passing&&S.passed[V.me], canPlay=myTurn&&S.stage==='trick', legal=new Set(S.legal||[]);
+  const short=s=>esc(String(s).replace(/^Bot /,''));
+  const chip=i=>passing?`<span class="bidc ${S.passed[i]?'':'wait'}">${S.passed[i]?'✓':'…'}</span>`:`<span class="bidc hc">${P[i].score}${S.taken[i]?` <i>♥${S.taken[i]}</i>`:''}</span>`;
+  const seats=[1,2,3].map(k=>{const i=(V.me+k)%4, p=P[i], pos=['l','t','r'][k-1];
+    return `<button class="sseat s-${pos} ${playing&&V.turn===i?'turn':''}" data-seat="${i}" data-act="target" data-i="${i}" aria-label="${esc(p.name)}, ${p.score} points">${avatarEl(p.avatar,'',i,p.count)}<span class="nm"><bdi>${short(p.name)}</bdi></span>${chip(i)}${bubbleHTML(i)}</button>`}).join('');
+  const trick=(S.trick||[]).map((t,n)=>{const k=(t.seat-V.me+4)%4; return `<div class="tc k${k} ${ui.newTrick&&ui.newTrick.has(t.seat)?'in':''} ${S.trick.length===4&&S.trickWinner===t.seat?'win':''}" style="z-index:${n+1}">${cardHTML(t.card)}<span class="tcn">${k===0?'You':short(V.players[t.seat].name)}</span></div>`}).join('');
+  const passp=passing?`<div class="passp"><div class="pa">${PASSARROW(S.pass)}</div><div class="bq">${iPassed?(ARABIC?'ننتظر الباقين…':'Waiting for the others to pass…'):(ARABIC?'اختر ٣ أوراق تمررها ':'Pick 3 cards to pass ')+PASSNAME(S.pass)}</div>${iPassed?'':`<div class="sub">${ARABIC?'الكبار والكبة والملكة ♠ هم الخطر':'High hearts and the Q♠ are the danger'}</div>`}</div>`:'';
+  const strip=`<div class="teams"><span class="us">${ARABIC?'أنت':'You'} <b>${I.score}</b>${S.taken[V.me]?` · ♥${S.taken[V.me]}`:''}</span><span>${S.broken?'💔':'♥'} ${S.broken?(ARABIC?'انكسرت':'Broken'):(ARABIC?'ما انكسرت':'Not broken')}</span><span>🎯 ${V.settings.target}</span></div>`;
+  const cards=handOrder(), G=handGeom(Math.max(1,cards.length)), mine=new Set(iPassed?S.mySel:[]);
+  const hand=`<div class="hands"><div class="hand r1 ${G.step<G.cw*.56?'tight':''}" data-row="1" style="--cw:${G.cw}px;width:${G.W.toFixed(1)}px;height:${G.ch+30}px" data-step="${G.step}">${cards.map((c,x)=>{const t=x-(cards.length-1)/2;
+    return cardHTML(c,(ui.sel.has(c.id)||mine.has(c.id)?'sel ':'')+(canPlay&&!legal.has(c.id)||iPassed&&!mine.has(c.id)?'no ':'')+(ui.newIds.has(c.id)||ui.dealing||(S.got||[]).includes(c.id)?'new ':'')+(ui.dealing?'dl ':''),`data-act="card" data-id="${c.id}" style="left:${(x*G.step).toFixed(1)}px;--r:${(t*.7).toFixed(1)}deg;--y:${(t*t*.12).toFixed(1)}px;${ui.dealing?`animation-delay:${x*45}ms`:''}"`)}).join('')}</div></div>`;
+  const selOK=canPlay&&ui.sel.size===1&&legal.has([...ui.sel][0]);
+  const actions=passing&&!iPassed?`<button class="act lay" data-act="passgo" ${ui.sel.size===3?'':'disabled'}><span>${PASSARROW(S.pass)}</span><span>${ARABIC?'مرّر':'Pass'} ${ui.sel.size}/3</span></button>`
+    :canPlay?`<button class="act lay" data-act="playcard" ${selOK?'':'disabled'}><svg class="bi" viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="14" rx="2"/><path d="M12 22v-3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${ARABIC?'العب':'Play'}</span></button>`:'';
+  const status=ui.err?ui.err:V.phase!=='play'?V.last:passing?(iPassed?(ARABIC?'ننتظر…':'Waiting…'):(ARABIC?'اختر ٣ أوراق':'Pick 3 cards to pass')):myTurn?(S.trickNo===0&&!S.trick.length?(ARABIC?'دورك: ابدأ بـ ٢ ♣':'Your turn: lead the 2♣'):S.trick.length===4||!S.trick.length?(ARABIC?'دورك: ابدأ اللمّة':'Your turn: lead a card'):(ARABIC?'دورك: العب ورقة':'Your turn: play a card')):V.last;
+  return `<div id="table">
+    ${topbarHTML()}
+    <div class="mid spd hrt ${playing?'playing':''}">${seats}<div class="trk">${trick}</div>${passp}${strip}</div>
+    <div class="bottom">
+      <div class="status ${ui.err?'err':''}">${esc(status)}</div>
+      <div class="mebar"><div class="me ${myTurn?'turn':''}" data-seat="${V.me}" data-act="sheet" data-s="me" aria-label="Change your look or mood">${avatarEl(I.avatar,'',V.me)}<span><bdi>${esc(I.name)}</bdi> · <bdi class="sc">${I.score}</bdi>${S.taken[V.me]?` <span class="lp hp">♥${S.taken[V.me]}</span>`:''}</span>${bubbleHTML(V.me)}</div><div class="actions">${actions}</div></div>
+      ${hand}
+    </div>
+  </div>${V.phase==='roundEnd'&&!ui.sheet?heartsEndHTML(false):V.phase==='over'&&!ui.sheet?heartsEndHTML(true):''}${sheetHTML()}`;
+}
+function heartsEndHTML(over){
+  const P=V.players, r=V.result||{}, nm=i=>esc(P[i].name.replace(/^Bot /,'')), order=P.map((p,i)=>i).sort((a,b)=>P[a].score-P[b].score);
+  const win=over?order[0]:-1, title=over?(win===V.me?(ARABIC?'🏆 فزت!':'🏆 You win!'):'🏆 '+nm(win)+(ARABIC?' فاز':' wins')):(r.moon>=0?'🌙 '+nm(r.moon)+(ARABIC?' أخذ كل شي!':' shot the moon!'):(ARABIC?'انتهت الجولة':'Round over'));
+  const rows=order.map(i=>`<div class="tm ${i===V.me?'us':''}"><h3><span>${i===win?'👑 ':''}${nm(i)}</span><span>${P[i].score}</span></h3><div class="ln">${ARABIC?'أخذ':'Took'} ${(r.taken||[])[i]||0} ${ARABIC?'نقطة':'points'}${r.qs===i?' · Q♠':''} · ${ARABIC?'هذه الجولة':'This round'} <b style="color:var(--text)">+${(r.row||[])[i]||0}</b>${r.moon===i?' 🌙':''}</div></div>`).join('');
+  return `<div class="scrim"></div><div class="sheet full spd-end ${opening((over?'over':'end')+V.history.length)}"><h2>${title}</h2><div class="scroll">
+    ${rows}${scoreTable()}</div>
+    ${V.isHost?(over?`<button data-act="again">${ARABIC?'نلعب مرة ثانية':'Play again'}</button>`:'<button data-act="next">Deal next round</button>'):`<div class="status">${over?(ARABIC?'ننتظر المضيف…':'Waiting for the host to start again…'):'Waiting for '+esc(P[0].name)+' to deal…'}</div>`}</div>`;
+}
 function topbarHTML(){
   const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches, fs=!!document.fullscreenElement;
   return `<div class="topbar"><span class="title">Round ${V.round+1}${V.settings.rounds?'<small>/'+V.settings.rounds+'</small>':''}</span>
@@ -1460,9 +1508,9 @@ function sheetHTML(){
     <div class="chips">${PHRASES.map((p,i)=>`<button class="ghost" data-act="phrase" data-i="${i}" dir="auto">${esc(p[ARABIC?1:0])}</button>`).join('')}</div>
     <form class="row" data-form="chat"><input id="chatbox" maxlength="200" placeholder="Message…" autocomplete="off" dir="auto"><button style="flex:none">Send</button></form>`;
   if(ui.sheet==='settings'){const S=V.settings, h=V.isHost, row=(ico,lb,k,vals,f)=>`<div class="setrow"><div class="ico">${ico}</div><div><div class="lb">${lb}</div><div class="chiprow">${vals.map(v=>`<button class="ghost ${S[k]===v?'on':''}" data-act="rule" data-k="${k}" data-v="${v}" ${h?'':'disabled'}>${f(v)}</button>`).join('')}</div></div></div>`;
-    body=highWins()?`<h2>⚙︎ ${ARABIC?'إعدادات اللعبة':'Game settings'}</h2><div class="scroll">
-      ${row('🎯',ARABIC?'نلعب حتى':'Play to','target',[300,500],v=>v)}
-      <div class="sub" style="text-align:center;margin-top:8px">${h?(ARABIC?'أعلى نقاط يفوز':'Highest score wins'):(ARABIC?'المضيف يختار الإعدادات':'The host picks the settings')}</div></div>`:`<h2>⚙︎ ${ARABIC?'إعدادات اللعبة':'Game settings'}</h2><div class="scroll">
+    body=highWins()||isHearts()?`<h2>⚙︎ ${ARABIC?'إعدادات اللعبة':'Game settings'}</h2><div class="scroll">
+      ${row('🎯',isHearts()?(ARABIC?'تنتهي عند':'Game ends at'):(ARABIC?'نلعب حتى':'Play to'),'target',isHearts()?[50,100]:[300,500],v=>v)}
+      <div class="sub" style="text-align:center;margin-top:8px">${h?(isHearts()?(ARABIC?'أقل نقاط يفوز':'Lowest score wins'):(ARABIC?'أعلى نقاط يفوز':'Highest score wins')):(ARABIC?'المضيف يختار الإعدادات':'The host picks the settings')}</div></div>`:`<h2>⚙︎ ${ARABIC?'إعدادات اللعبة':'Game settings'}</h2><div class="scroll">
       ${row('🔁',ARABIC?'عدد الجولات':'Rounds','rounds',[5,10,15,0],v=>v||'∞')}
       ${row('⬇︎',ARABIC?'نقاط أول نزلة':'Points needed to lay down first','open',[31,41,51,71],v=>v)}
       ${row('🏁',ARABIC?'اللي يخلّص':'Going out scores','win',[30,50],v=>'−'+v)}
@@ -1485,7 +1533,15 @@ function sheetHTML(){
     <button class="ghost" data-act="sheet" data-s="rules">How to play</button>
     <button class="ghost" data-act="share">Invite players</button>
     <button class="ghost" data-act="leave">Leave this game</button>`;
-  if(ui.sheet==='rules'&&isSpades())body=`<h2>How to play Spades</h2><div class="scroll sub" style="font-size:14px;color:var(--text)">
+  if(ui.sheet==='rules'&&isHearts())body=`<h2>How to play Hearts</h2><div class="scroll sub" style="font-size:14px;color:var(--text)">
+    <p>Four players, each on their own. Empty seats are filled with bots. Everyone gets 13 cards. <b>Low score wins.</b></p>
+    <p><b>Passing:</b> before each round, pick 3 cards to pass: left, then right, then across, then no pass, and round again. Get rid of high hearts and the Q♠.</p>
+    <p><b>Playing:</b> whoever has the 2♣ leads it. Everyone must play the same suit as the first card if they can. The highest card of that suit wins the trick and leads next. Aces are high.</p>
+    <p>No hearts or Q♠ on the first trick (unless that is all you have). You can't lead a heart until one has been played, unless you have only hearts left.</p>
+    <p><b>Points:</b> every heart you take is 1 point, the Q♠ is 13. Take all 26 and you <b>shoot the moon</b>: you get 0 and everyone else gets 26.</p>
+    <p>The game ends when someone reaches ${V.settings.target}. Lowest score wins.</p>
+    <p>Tap a player to throw something at them, or ring the bell if they are slow.</p></div>`;
+  else if(ui.sheet==='rules'&&isSpades())body=`<h2>How to play Spades</h2><div class="scroll sub" style="font-size:14px;color:var(--text)">
     <p>Four players in two teams. Your partner sits across from you (🤝). Empty seats are filled with bots. Everyone gets 13 cards.</p>
     <p><b>Bidding:</b> each player says how many tricks they think they will take. The outlined number is a suggestion. <b>Nil</b> means you bet you will take none at all.</p>
     <p><b>Playing:</b> the player left of the dealer leads. Everyone must play the same suit as the first card if they can. If you can't, play anything, including a spade. The highest card of the suit led wins the trick, unless a spade was played: then the highest spade wins. Aces are high.</p>
@@ -1596,6 +1652,13 @@ document.addEventListener('click',e=>{
   if(a==='putback'){ui.sel.clear(); return post({action:'putback'})}
   if(a==='target'){ui.target=+d.i; ui.sheet='throw'; return render()}
   if(a==='throw'){ui.sheet=null; return post({action:'throw',to:ui.target,item:d.item})}
+  if(a==='card'&&isHearts()){if(Date.now()<noClickUntil)return; const id=+d.id, S=V.hearts;
+    if(V.phase==='play'&&S.stage==='pass'){if(S.passed[V.me])return; if(ui.sel.has(id))ui.sel.delete(id); else if(ui.sel.size<3)ui.sel.add(id); else{ui.err=ARABIC?'٣ أوراق بس':'Only 3 cards: tap one to unpick it'; Snd.play('err'); return render()} Snd.play('pick'); return render()}
+    const ok=V.turn===V.me&&S.stage==='trick'&&(S.legal||[]).includes(id);
+    if(ok&&ui.sel.has(id)){ui.sel.clear(); return post({action:'play',id})}
+    if(!ok&&V.turn===V.me&&S.stage==='trick'){const hand=(V.players[V.me].hand||[]), lead=S.trick.length&&S.trick.length<4?S.trick[0].card.s:null;
+      ui.err=S.trickNo===0&&lead==null?(ARABIC?'ابدأ بـ ٢ ♣':'Lead the 2♣ to start'):lead!=null&&hand.some(c=>c.s===lead)?(ARABIC?'لازم تلعب نفس النوع':'Follow suit if you can'):lead!=null?(ARABIC?'ممنوع ♥ أو الملكة ♠ في أول لمّة':'No hearts or Q♠ on the first trick'):(ARABIC?'ما تقدر تبدأ بكبة قبل ما تنكسر':'Hearts are not broken yet'); Snd.play('err'); return render()}
+    ui.sel=new Set(ok||V.turn!==V.me?[id]:[]); return render()}
   if(a==='card'&&isSpades()){if(Date.now()<noClickUntil)return; const id=+d.id, S=V.spades, ok=V.turn===V.me&&S.stage==='trick'&&(S.legal||[]).includes(id);
     if(ok&&ui.sel.has(id)){ui.sel.clear(); return post({action:'play',id})}
     if(!ok&&V.turn===V.me&&S.stage==='trick'){ui.err=(S.trick.length&&S.trick.length<4)?(ARABIC?'لازم تلعب نفس النوع':'Follow suit if you can'):(ARABIC?'ما تقدر تبدأ بسبيد قبل ما ينكسر':'Spades are not broken yet'); Snd.play('err'); return render()}
@@ -1607,6 +1670,7 @@ document.addEventListener('click',e=>{
   if(a==='grp'){ui.skip.has(d.k)?ui.skip.delete(d.k):ui.skip.add(d.k); return render()}
   if(a==='draw'){if(V.turn===V.me&&!V.drew&&!ui.busy){Snd.play('draw'); optFly('<span class="c back"></span>',rectOf('deck'),nextSlot()); return post({action:'draw'})} return}
   if(a==='bid'){if(!isSpades()||V.turn!==V.me)return; return post({action:'bid',n:+d.n})}
+  if(a==='passgo'){if(!isHearts()||ui.sel.size!==3)return; const ids=[...ui.sel]; ui.sel.clear(); Snd.play('whoosh'); return post({action:'pass',ids})}
   if(a==='playcard'){const id=[...ui.sel][0]; if(id==null)return; ui.sel.clear(); return post({action:'play',id})}
   if(a==='dig'){const dd=+d.d; if(!(V.turn===V.me&&!V.drew&&!V.noTake&&!ui.busy))return; if(ui.dig!==dd){ui.dig=dd; return render()} ui.dig=null; Snd.play('draw'); return post({action:'take',depth:dd})}
   if(a!=='dig')ui.dig=null;
