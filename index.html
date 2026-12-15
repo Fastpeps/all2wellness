@@ -360,6 +360,10 @@ html,body{height:100%;height:100dvh}
 .seats .who{align-items:center;margin-top:7px}.seats .opp .nm{font-size:12px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.seats .opp .meta{font-size:12px}
 .seats .opp .bubble{top:48px;left:50%;right:auto;transform:translateX(-50%)}
 .tbl{flex:1;min-height:0;display:grid;gap:8px;overflow:hidden;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"t t t" "a p b" "m m m"}
+/* the side areas take the height of their row instead of stretching it, so they can't squeeze the areas above and below the piles */
+.tbl .fa,.tbl .fb{contain:size}
+/* Rummy sideways: the side areas run the full height of the table, where most of the room is */
+.tbl.r5l{grid-template-areas:"a t b" "a p b" "a m b"}.tbl.r5l .fa,.tbl.r5l .fb{align-content:center}
 .tbl .ft{grid-area:t;align-content:flex-end}.tbl .fm{grid-area:m;align-content:flex-start}.tbl .fa{grid-area:a;justify-content:flex-end}.tbl .fb{grid-area:b;justify-content:flex-start}.tbl .piles{grid-area:p;flex-direction:row}
 .tbl .zm{display:flex;flex-wrap:wrap;gap:6px 8px;justify-content:center;align-items:center;overflow:visible;min-height:0;min-width:0;width:auto;height:100%}
 .tbl .fa,.tbl .fb{align-content:center}
@@ -483,8 +487,7 @@ button.big{min-height:56px;font-size:18px;border-radius:16px}
 @media (max-width:380px),(max-height:700px){.spd .tc,.spd .tc .c{width:54px!important;height:76px!important}.spd .tc{margin:-38px 0 0 -27px}.spd .tc.k0{transform:translate(0,40px)}.spd .tc.k2{transform:translate(0,-40px)}.spd .tc.k1{transform:translate(-44px,0) rotate(-8deg)}.spd .tc.k3{transform:translate(44px,0) rotate(8deg)}.spd .sseat .avatar{width:40px;height:40px}}
 .spd .tc{position:absolute;width:62px;height:88px;margin:-44px 0 0 -31px;transition:transform .25s}
 .spd .tc .c{width:62px;height:88px;position:static;display:block}
-.zm .meld .c .by,.res .meld .c .by,.meld .c .by{position:absolute;left:calc(var(--mw,44px)*.05);bottom:calc(var(--mw,44px)*-.15);width:calc(var(--mw,44px)*.32);height:calc(var(--mw,44px)*.32);min-width:10px;min-height:10px;border-radius:50%;color:#111;font:800 max(8px,calc(var(--mw,44px)*.21))/1 var(--body);z-index:2;display:flex;align-items:center;justify-content:center;letter-spacing:0;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
-.zm .meld:has(.by),.meld:has(.by){padding-bottom:calc(var(--mw,44px)*.2)}
+.meld .c .by{position:absolute;left:0;right:0;bottom:0;height:calc(var(--mw,44px)*.3);border-radius:0 0 calc(var(--mw,44px)*.12) calc(var(--mw,44px)*.12);background:linear-gradient(to top,color-mix(in srgb,var(--pc) 38%,transparent),transparent);box-shadow:inset 0 -2px 0 var(--pc);color:color-mix(in srgb,var(--pc) 75%,#000);font:800 italic max(8px,calc(var(--mw,44px)*.2))/1 var(--body);letter-spacing:0;display:flex;align-items:flex-end;padding:0 0 calc(var(--mw,44px)*.06) calc(var(--mw,44px)*.09);box-sizing:border-box;pointer-events:none}
 .lpw{display:block;margin-top:2px;line-height:1}
 .pdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
 .lp{display:inline-block;font:700 11px/1 var(--body);padding:2px 5px;border-radius:8px;border:1.5px solid;background:rgba(0,0,0,.35);color:#fff;vertical-align:middle}
@@ -976,6 +979,8 @@ function accept(j){
   const have=new Set(myHand.map(c=>c.id));
   ui.sel.forEach(id=>{if(!have.has(id))ui.sel.delete(id)});
   ui.staged=ui.staged.filter(g=>g.every(id=>have.has(id)));
+  // A few cards never need two rows, and if the top row has emptied out, everything sits on one row: a drawn card joins the others instead of starting a row of its own and shrinking the table.
+  if(myHand.length&&(myHand.length<=4||myHand.every(c=>ui.row2.has(c.id))))ui.row2=new Set();
   for(const m of j.chat) if(m.id>ui.seenChat){ui.seenChat=m.id; if(m.from!==j.me){Snd.play('chat'); if(ui.sheet!=='chat')ui.unread++}
     ui.bubbles[m.from]={m,until:Date.now()+5000}; setTimeout(render,5100)}
   for(const f of j.fx) if(f.id>ui.seenFx){ui.seenFx=f.id; setTimeout(()=>fling(f),60)}
@@ -1222,7 +1227,7 @@ function jokerStands(m){
 // Rummy: each player has a color, and every card on the table carries the initial of whoever laid it.
 const PCOL=['#ff6b81','#4fa8ff','#ffc23d','#4fdc8e','#c48bff'];
 const pcol=i=>PCOL[i%PCOL.length];
-function byTag(c){const b=V.by&&V.by[c.id]; if(b==null||!V.players[b])return ''; return `<b class="by" style="background:${pcol(b)}">${esc(V.players[b].name.replace(/^Bot /,'').charAt(0).toUpperCase())}</b>`}
+function byTag(c){const b=V.by&&V.by[c.id]; if(b==null||!V.players[b])return ''; return `<b class="by" style="--pc:${pcol(b)}">${esc(V.players[b].name.replace(/^Bot /,'').charAt(0).toUpperCase())}</b>`}
 function pdot(i){return isRummy()?`<i class="pdot" style="background:${pcol(i)}"></i>`:''}
 function laidTag(p,i){return isRummy()?` <span class="lp" style="border-color:${pcol(i)}" title="Points laid down this round">+${p.laid||0}</span>`:''}
 function meldHTML(m,i,can){const js=jokerStands(m); return `<div class="meld ${can?'can':''} ${i>=ui.freshFrom?'fresh':''}" data-act="addto" data-i="${i}" data-mid="${m.id}">${m.cards.map((c,k)=>{const h=cardHTML(js[k]?{...c,as:js[k]}:c), t=isRummy()?byTag(c):''; return t?h.replace(/<\/span>$/,t+'</span>'):h}).join('')}</div>`}
@@ -1295,7 +1300,7 @@ function tableHTML(){
   return `<div id="table">
     ${topbarHTML()}
     <div class="mid ${playing?'playing':''} ${POS.includes('l')?'has-l':''} ${POS.some(x=>x==='t'||x==='a')?'has-t':''}"><div class="seats">${seats}</div>
-      <div class="tbl" data-c="${counts}"><div class="zm ft" data-fit="1">${zoneHTML('t')}</div><div class="zm fa" data-fit="1">${zoneHTML('a')}</div><div class="zm fb" data-fit="1">${zoneHTML('b')}</div>
+      <div class="tbl ${isRummy()&&isLand()?'r5l':''}" data-c="${counts}"><div class="zm ft" data-fit="1">${zoneHTML('t')}</div><div class="zm fa" data-fit="1">${zoneHTML('a')}</div><div class="zm fb" data-fit="1">${zoneHTML('b')}</div>
       <div class="piles">
         <button class="pile ${myTurn&&!V.drew?'go':''} ${myTurn&&!V.drew&&!ui.knowsDraw?'hint':''}" data-act="draw" aria-label="Draw from deck">${V.deckCount?'<span class="c back"></span>':cardHTML(null)}<span class="cnt">${V.deckCount}</span></button>
         ${isRummy()&&V.pile&&V.pile.length>1?(()=>{const deep=V.pile.slice(0,-1), n=deep.length, W=Math.min(innerWidth,520), wide=n*17>W-190, avail=wide?W-110:W-190, st=Math.max(12,Math.min(20,avail/n));
@@ -1379,14 +1384,23 @@ function topbarHTML(){
 function fitZones(){
   const tbl=$('.tbl'); if(!tbl)return;
   const Z={t:tbl.querySelector('.ft'),m:tbl.querySelector('.fm'),a:tbl.querySelector('.fa'),b:tbl.querySelector('.fb')};
-  const ms=[...tbl.querySelectorAll('.meld')], live=new Set(ms.map(m=>m.dataset.mid));
+  const ms=[...tbl.querySelectorAll('.meld')].sort((x,y)=>x.dataset.i-y.dataset.i), live=new Set(ms.map(m=>m.dataset.mid));
   [...ui.zone.keys()].forEach(k=>{if(!live.has(k))ui.zone.delete(k)}); if(!ms.length)ui.mw=0;
   ms.filter(m=>!ui.zone.has(m.dataset.mid)).forEach(m=>{
     let best='t', bw=-1e9;
     // Rummy's discard pile spreads sideways, so groups only go above and below it, where they get the full width.
-    for(const z of (isRummy()?['t','m']:isLand()?['a','b','t','m']:['t','m','a','b'])){Z[z].appendChild(m); const w=fitCards(true)-Z[z].children.length*.01; if(w>bw){bw=w;best=z}}
+    for(const z of (isRummy()&&!isLand()?['t','m']:isLand()?['a','b','t','m']:['t','m','a','b'])){Z[z].appendChild(m); const w=fitCards(true)-Z[z].children.length*.01; if(w>bw){bw=w;best=z}}
     ui.zone.set(m.dataset.mid,best); Z[best].appendChild(m);
   });
+  // When the groups change, place them all again from scratch: each goes where every card can be biggest, filling the roomiest area first.
+  const key=ms.map(m=>m.dataset.mid).join(',');
+  if(key!==ui.zoneKey){ui.zoneKey=key; const zs=isRummy()&&!isLand()?['t','m']:isLand()?['a','b','t','m']:['t','m','a','b'];
+    const area={}; zs.forEach(z=>{const r=Z[z].getBoundingClientRect(); area[z]=r.width*r.height});
+    // two ways to break ties (roomiest area first, or fewest groups first); keep whichever ends with bigger cards
+    const keep={got:new Map(ms.map(m=>[m.dataset.mid,ui.zone.get(m.dataset.mid)])),w:fitCards(true)};
+    const place=tie=>{ms.forEach(m=>m.remove()); const got=new Map(); for(const m of ms){let best=zs[0], bw=-1e9; for(const z of zs){Z[z].appendChild(m); const w=fitCards(true)+tie(z); if(w>bw){bw=w;best=z}} Z[best].appendChild(m); got.set(m.dataset.mid,best)} return {got,w:fitCards(true)}};
+    const A=place(z=>area[z]/1e7-Z[z].children.length*.001), B=place(z=>-Z[z].children.length*.01), win=[keep,A,B].reduce((x,y)=>y.w>x.w?y:x);
+    for(const m of ms){const z=win.got.get(m.dataset.mid); Z[z].appendChild(m); ui.zone.set(m.dataset.mid,z)}}
   fitCards();
 }
 // One card size for every group on the table: the biggest at which every group sits inside its area.
@@ -1483,7 +1497,7 @@ function sheetHTML(){
   else if(ui.sheet==='rules'&&isRummy())body=`<h2>How to play Rummy 500</h2><div class="scroll sub" style="font-size:14px;color:var(--text)">
     <p>One deck, no jokers. Two players get 13 cards each; three or more get 7.</p>
     <p>On your turn: draw one card from the deck, or take from the discards, then lay down groups if you can, then discard one card.</p>
-    <p><b>The discards are spread out</b> so you can see them all. Tap any card in the pile, then tap it again to take it along with every card on top of it. A card you dig out from under others must go into a group on the table that same turn; if you can't use it, put it back. The top card alone can be kept, but not thrown straight back.</p>
+    <p><b>The discards are spread out</b> so you can see them all. Tap any card in the pile, then tap it again to take it along with every card on top of it. A card you dig out from under others must go into a group on the table that same turn; if you can't use it, put the cards back and pick again: draw from the deck or take from the pile. The top card alone can be kept, but not thrown straight back.</p>
     <p><b>Set:</b> 3 or 4 cards of the same rank. <b>Run:</b> 3 or more cards in a row in one suit. Ace can be low or high. You can drag a card onto any group on the table at any time, yours or anyone's.</p>
     <p><b>Scoring:</b> when someone goes out, everyone scores the cards they put on the table this round, minus the cards still in their hand. Aces 15 (just 1 when used low in A-2-3), 10 to King 10, the rest their number.</p>
     <p>First to ${V.settings.target} wins.</p>

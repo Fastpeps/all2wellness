@@ -159,7 +159,10 @@ function putback(g, pid) {
   // Everything taken goes back on the pile in the same order (in Rummy that can be several cards).
   const back = isRummy(g) && g.tookAll ? g.tookAll : [g.took];
   back.forEach(id => { const i = p.hand.findIndex(c => c.id === id); if (i >= 0) g.discard.push(p.hand.splice(i, 1)[0]); });
-  g.took = null; g.tookAll = null; g.noTake = true; g.drew = false;
+  g.took = null; g.tookAll = null; g.noBack = null; g.drew = false;
+  // Rummy: back to the start of the turn, free to draw from the deck or pick from the pile again.
+  if (isRummy(g)) { g.noTake = false; g.last = p.name + ' put the cards back.'; return; }
+  g.noTake = true;
   draw(g, pid);
   if (g.phase === 'play') g.last = p.name + ' put the discard back and drew from the deck.';
 }
@@ -403,7 +406,7 @@ function botTurn(g) {
   // it put something down: show that, then discard on the next step
   if (p.hand.length < had && g.phase === 'play') { g.botWait = 1200; return true; }
   }
-  if (holdingTaken(g, p)) { putback(g, pid); if (g.phase !== 'play') return true; }
+  if (holdingTaken(g, p)) { putback(g, pid); if (isRummy(g) && g.phase === 'play' && !g.drew) draw(g, pid); if (g.phase !== 'play') return true; }
   // Throw away the card that helps least: no partner in hand, highest value first. Jokers are kept.
   const partners = c => p.hand.filter(o => o !== c && o.r !== 0 && ((o.r === c.r && o.s !== c.s) || (o.s === c.s && Math.abs(o.r - c.r) <= 2 && o.r !== c.r))).length;
   const pick = p.hand.filter(c => !(isRummy(g) && c.id === g.noBack && p.hand.length > 1)).sort((a, b) => (a.r === 0) - (b.r === 0) || partners(a) - partners(b) || Rules.cardValue(b.r) - Rules.cardValue(a.r))[0];
