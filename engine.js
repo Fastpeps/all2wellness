@@ -5,6 +5,14 @@ const DEFAULTS = { open: 51, win: 30, notDown: 100, joker: 20, handSize: 14, rou
 // The choices the host can pick from in the waiting room. rounds 0 = keep playing with no last round.
 const CHOICES = { rounds: [5, 10, 15, 0], open: [31, 41, 51, 71], win: [30, 50], notDown: [50, 100, 150] };
 const MAX_PLAYERS = 5;
+// Games the table can play. Rummy uses the same table as Hand with simpler rules: one deck, no jokers,
+// no opening points, lay off any time, and the winner collects the points left in everyone else's hand.
+const GAMES = ['hand', 'rummy'];
+const RUMMY = { target: 100 };
+const RUMMY_CHOICES = { target: [100, 200, 300] };
+const isRummy = g => g.kind === 'rummy';
+// Rummy card points: ace 1, face cards 10, the rest their number.
+const rummyValue = cards => cards.reduce((a, c) => a + (c.r >= 10 ? 10 : c.r), 0);
 
 function fail(msg) { const e = new Error(msg); e.player = true; throw e; }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -13,7 +21,7 @@ const num = (v, d, lo, hi) => { const n = Math.round(Number(v)); return Number.i
 function create(code, pid, name, settings, avatar) {
   const s = settings || {};
   const g = {
-    code, v: 0, phase: 'lobby', host: pid, players: [], round: 0, history: [],
+    code, v: 0, phase: 'lobby', host: pid, kind: 'hand', players: [], round: 0, history: [],
     settings: {
       open: num(s.open, DEFAULTS.open, 0, 200), win: num(s.win, DEFAULTS.win, 0, 500),
       notDown: num(s.notDown, DEFAULTS.notDown, 0, 1000), rounds: num(s.rounds, DEFAULTS.rounds, 0, 50), joker: DEFAULTS.joker, handSize: DEFAULTS.handSize,
@@ -45,8 +53,9 @@ function join(g, pid, name, avatar) {
 
 function deal(g) {
   const n = g.players.length;
-  g.deck = shuffle(Rules.makeDeck());
-  g.players.forEach(p => { p.hand = g.deck.splice(0, g.settings.handSize); p.opened = false; p.openedTurn = -1; });
+  g.deck = shuffle(Rules.makeDeck(isRummy(g)));
+  const size = isRummy(g) ? (n === 2 ? 10 : n <= 4 ? 7 : 6) : g.settings.handSize;
+  g.players.forEach(p => { p.hand = g.deck.splice(0, size); p.opened = false; p.openedTurn = -1; p.firstPlay = -1; });
   g.discard = [g.deck.pop()];
   g.melds = []; g.turn = g.round % n; g.drew = false; g.took = null; g.noTake = false; g.reshuffles = 0; g.turnNo = 0; g.result = null; g.phase = 'play';
   g.last = 'Round ' + (g.round + 1) + ' dealt. ' + g.players[g.turn].name + ' goes first.';
@@ -61,9 +70,20 @@ function start(g, pid) {
 function setRule(g, pid, key, val) {
   if (pid !== g.host) fail('Only the person who made the game can change the settings.');
   if (g.phase !== 'lobby') fail('Settings can only be changed before the game starts.');
-  const n = Number(val);
-  if (!CHOICES[key] || !CHOICES[key].includes(n)) fail('That setting is not available.');
+  const n = Number(val), list = isRummy(g) ? RUMMY_CHOICES : CHOICES;
+  if (!list[key] || !list[key].includes(n)) fail('That setting is not available.');
   g.settings[key] = n;
+}
+// Host picks which game the table plays, in the waiting room. Each game starts from its own settings.
+function setGame(g, pid, kind) {
+  if (pid !== g.host) fail('Only the person who made the game can pick the game.');
+  if (g.phase !== 'lobby') fail('The game can only be changed before it starts.');
+  if (!GAMES.includes(kind)) fail('That game is not available yet.');
+  if (g.kind === kind) return;
+  g.kind = kind;
+  g.settings = kind === 'rummy'
+    ? { target: RUMMY.target, open: 0, rounds: 0 }
+    : { open: DEFAULTS.open, win: DEFAULTS.win, notDown: DEFAULTS.notDown, rounds: DEFAULTS.rounds, joker: DEFAULTS.joker, handSize: DEFAULTS.handSize };
 }
 // After the last round: same players, scores back to zero, round 1 dealt.
 function again(g, pid) {
@@ -109,7 +129,8 @@ function take(g, pid) {
   g.last = p.name + ' took the top discard.';
 }
 // A discard you take must be laid down that same turn. If you cannot use it, it goes back and you draw from the deck instead.
-const holdingTaken = (g, p) => g.took != null && p.hand.some(c => c.id === g.took);
+// In Rummy you may keep the discard you took; you just can't throw it straight back.
+const holdingTaken = (g, p) => !isRummy(g) && g.took != null && p.hand.some(c => c.id === g.took);
 function putback(g, pid) {
   const p = mine(g, pid, true);
   if (!holdingTaken(g, p)) fail('There is nothing to put back.');
@@ -139,16 +160,18 @@ function lay(g, pid, groups) {
     if (!a) fail('One of those groups is not a valid set or run.');
     total += a.points; made.push({ id: (g.mid = (g.mid || 0) + 1), owner: seat(g, pid), type: a.type, cards: a.order, laid: g.round + ':' + g.turnNo });
   }
-  if (!p.opened && total < g.settings.open) fail('Your first lay down needs at least ' + g.settings.open + ' points. That is ' + total + '.');
+  if (!p.opened && total < (g.settings.open || 0)) fail('Your first lay down needs at least ' + g.settings.open + ' points. That is ' + total + '.');
   const gone = new Set(all.map(c => c.id));
   p.hand = p.hand.filter(c => !gone.has(c.id));
   g.melds.push(...made);
   if (!p.opened) { p.opened = true; p.openedTurn = g.turnNo; }
-  g.last = p.name + ' laid down ' + total + ' points.';
+  if (p.firstPlay == null || p.firstPlay < 0) p.firstPlay = g.turnNo;
+  g.last = p.name + (isRummy(g) ? ' laid down.' : ' laid down ' + total + ' points.');
   clearFull(g);
 }
 // Four of a kind with no joker can never take another card, so it leaves the table to make room.
 function clearFull(g) {
+  if (isRummy(g)) return;
   const full = g.melds.filter(m => m.type === 'set' && m.cards.length === 4 && m.cards.every(c => c.r !== 0));
   if (!full.length) return;
   g.melds = g.melds.filter(m => !full.includes(m));
@@ -158,7 +181,7 @@ function clearFull(g) {
 function add(g, pid, meldIndex, ids, side, mid) {
   if (mid != null) { const k = g.melds.findIndex(x => x.id === mid); if (k >= 0) meldIndex = k; }
   const p = mine(g, pid, true);
-  if (!p.opened) fail('Lay down your own cards first.');
+  if (!p.opened && !isRummy(g)) fail('Lay down your own cards first.');
   const m = g.melds[meldIndex];
   if (!m) fail('Pick a group on the table.');
   const cards = pick(p, ids);
@@ -177,6 +200,7 @@ function add(g, pid, meldIndex, ids, side, mid) {
   const gone = new Set(cards.map(c => c.id));
   p.hand = p.hand.filter(c => !gone.has(c.id));
   m.cards = a.order;
+  if (p.firstPlay == null || p.firstPlay < 0) p.firstPlay = g.turnNo;
   g.last = p.name + ' added to a group on the table.';
   clearFull(g);
 }
@@ -216,6 +240,7 @@ function discard(g, pid, id) {
   if (holdingTaken(g, p)) fail('You took the discard, so you must lay it down this turn. If you cannot, put it back.');
   const i = p.hand.findIndex(c => c.id === id);
   if (i < 0) fail('Pick one card from your hand to discard.');
+  if (isRummy(g) && id === g.took && p.hand.length > 1) fail('You cannot throw back the card you just took.');
   g.took = null; g.noTake = false;
   g.discard.push(p.hand.splice(i, 1)[0]);
   if (!p.hand.length) { endRound(g, g.turn); return; }
@@ -223,6 +248,7 @@ function discard(g, pid, id) {
   g.turn = (g.turn + 1) % g.players.length; g.drew = false; g.turnNo++;
 }
 function endRound(g, w) {
+  if (isRummy(g)) return endRummy(g, w);
   // Hand: went out in the same turn as the first lay down, laying everything at once without playing onto groups already on the table
   const hand = w >= 0 && g.players[w].openedTurn === g.turnNo && g.players[w].playedOn !== g.round + ':' + g.turnNo;
   const mult = hand ? 2 : 1;
@@ -237,6 +263,19 @@ function endRound(g, w) {
   const rounds = g.settings.rounds == null ? DEFAULTS.rounds : g.settings.rounds;
   g.phase = rounds && g.round + 1 >= rounds ? 'over' : 'roundEnd';
   g.last = w < 0 ? 'The deck ran out. Nobody scores this round.' : g.players[w].name + (hand ? ' went out with a Hand! Scores are doubled.' : ' went out.');
+}
+
+// Rummy: whoever goes out collects the points left in everyone else's hand. Going out in one turn,
+// with nothing laid down or laid off before, is Rummy and doubles it. First to the target wins; highest score wins.
+function endRummy(g, w) {
+  const left = g.players.map((p, i) => (w < 0 || i === w ? 0 : rummyValue(p.hand)));
+  const rummy = w >= 0 && g.players[w].firstPlay === g.turnNo;
+  const row = g.players.map((p, i) => (i === w ? left.reduce((a, x) => a + x, 0) * (rummy ? 2 : 1) : 0));
+  g.players.forEach((p, i) => { p.score += row[i]; });
+  g.history.push(row);
+  g.result = { winner: w, hand: rummy, row, left };
+  g.phase = g.players.some(p => p.score >= g.settings.target) ? 'over' : 'roundEnd';
+  g.last = w < 0 ? 'The deck ran out. Nobody scores this round.' : g.players[w].name + (rummy ? ' went Rummy! Points doubled.' : ' went out.');
 }
 
 // Computer players, so a table can be filled for practice. The host adds or removes them in the waiting room.
@@ -305,8 +344,8 @@ function botTurn(g) {
     let want = false;
     if (top && !g.noTake) {
       const gs = trim(botGroups(p.hand.concat(top)), p.hand.length + 1);
-      want = gs.some(x => x.cards.includes(top)) && (p.opened || gs.reduce((a, x) => a + x.points, 0) >= g.settings.open);
-      if (!want && p.opened) want = g.melds.some(m => { const an = Rules.analyze(m.cards.concat(top)); return an && an.type === m.type; });
+      want = gs.some(x => x.cards.includes(top)) && (p.opened || gs.reduce((a, x) => a + x.points, 0) >= (g.settings.open || 0));
+      if (!want && (p.opened || isRummy(g))) want = g.melds.some(m => { const an = Rules.analyze(m.cards.concat(top)); return an && an.type === m.type; });
     }
     if (!(want && safe(() => take(g, pid)))) draw(g, pid);
     g.botPlayed = false; g.botWait = 1100;   // next step after a short pause
@@ -316,8 +355,8 @@ function botTurn(g) {
   if (!g.botPlayed) {
   const groups = trim(botGroups(p.hand), p.hand.length);
   const total = groups.reduce((a, x) => a + x.points, 0);
-  if (groups.length && (p.opened || total >= g.settings.open)) safe(() => lay(g, pid, groups.map(x => x.cards.map(c => c.id))));
-  if (p.opened) {
+  if (groups.length && (p.opened || total >= (g.settings.open || 0))) safe(() => lay(g, pid, groups.map(x => x.cards.map(c => c.id))));
+  if (p.opened || isRummy(g)) {
     for (let again = true; again && p.hand.length > 1;) {
       again = false;
       for (const c of p.hand.slice()) {
@@ -333,12 +372,13 @@ function botTurn(g) {
   if (holdingTaken(g, p)) { putback(g, pid); if (g.phase !== 'play') return true; }
   // Throw away the card that helps least: no partner in hand, highest value first. Jokers are kept.
   const partners = c => p.hand.filter(o => o !== c && o.r !== 0 && ((o.r === c.r && o.s !== c.s) || (o.s === c.s && Math.abs(o.r - c.r) <= 2 && o.r !== c.r))).length;
-  const pick = p.hand.slice().sort((a, b) => (a.r === 0) - (b.r === 0) || partners(a) - partners(b) || Rules.cardValue(b.r) - Rules.cardValue(a.r))[0];
+  const pick = p.hand.filter(c => !(isRummy(g) && c.id === g.took && p.hand.length > 1)).sort((a, b) => (a.r === 0) - (b.r === 0) || partners(a) - partners(b) || Rules.cardValue(b.r) - Rules.cardValue(a.r))[0];
   // Now and then a bot that has not laid down shakes up its hand, so two bots can never circle forever.
-  const loose = p.hand.filter(c => c.r !== 0);
+  const loose = p.hand.filter(c => c.r !== 0 && !(isRummy(g) && c.id === g.took && p.hand.length > 1));
   // Very long rounds: bots stop hoarding and throw anything, jokers included, so the round always ends.
   const late = g.turnNo > 30 * g.players.length;
-  const out = late ? p.hand[Math.floor(Math.random() * p.hand.length)]
+  const pool = isRummy(g) && loose.length ? loose : p.hand;
+  const out = late ? pool[Math.floor(Math.random() * pool.length)]
     : !p.opened && loose.length > 1 && Math.random() < 0.12 ? loose[Math.floor(Math.random() * loose.length)] : pick;
   discard(g, pid, out.id);
   g.botWait = 1500;   // pause before the next player, if that is a bot too
@@ -367,7 +407,7 @@ function throwAt(g, pid, to, item) {
 function view(g, pid) {
   const me = seat(g, pid), over = g.phase === 'roundEnd' || g.phase === 'over';
   return {
-    code: g.code, v: g.v, phase: g.phase, me, isHost: pid === g.host, settings: g.settings, round: g.round,
+    code: g.code, v: g.v, phase: g.phase, kind: g.kind || 'hand', me, isHost: pid === g.host, settings: g.settings, round: g.round,
     players: g.players.map((p, i) => ({
       name: p.name, bot: !!p.bot, avatar: p.avatar, count: p.hand.length, opened: p.opened, score: p.score,
       hand: i === me || over ? p.hand : null,
@@ -378,4 +418,4 @@ function view(g, pid) {
   };
 }
 
-module.exports = { create, join, start, next, setRule, again, CHOICES, draw, take, lay, add, discard, putback, chat, throwAt, addBot, removeBot, botTurn, view, DEFAULTS, THROWABLES, AVATAR_MAX, PHRASES };
+module.exports = { GAMES, setGame, create, join, start, next, setRule, again, CHOICES, draw, take, lay, add, discard, putback, chat, throwAt, addBot, removeBot, botTurn, view, DEFAULTS, THROWABLES, AVATAR_MAX, PHRASES };

@@ -92,6 +92,7 @@ module.exports = async function handler(req, res) {
         case 'start': E.start(g, b.pid); break;
         case 'next': E.next(g, b.pid); break;
         case 'rule': E.setRule(g, b.pid, b.key, b.val); break;
+        case 'game': E.setGame(g, b.pid, b.kind); break;
         case 'again': E.again(g, b.pid); break;
         case 'draw': E.draw(g, b.pid); break;
         case 'take': E.take(g, b.pid); break;

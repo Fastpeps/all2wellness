@@ -6,7 +6,7 @@ for(let n=0;n<300;n++){
   g.players[0].bot=true; // let the bot brain play the human seat too
   E.start(g,'player000');
   let guard=0; while(g.phase==='play'&&guard++<2000){ if(!E.botTurn(g))throw new Error('no bot'); 
-    const total=g.deck.length+g.discard.length+g.melds.reduce((a,m)=>a+m.cards.length,0)+g.players.reduce((a,q)=>a+q.hand.length,0); if(total!==106)throw new Error('count '+total);}
+    const total=g.deck.length+g.discard.length+g.melds.reduce((a,m)=>a+m.cards.length,0)+g.players.reduce((a,q)=>a+q.hand.length,0)+(g.cleared||0)*4; if(total!==106)throw new Error('count '+total);}
   if(g.phase!=='roundEnd'){console.log('STALL',g.turnNo,g.deck.length,g.discard.length,JSON.stringify(g.players.map(p=>[p.opened,p.hand.map(c=>c.r+'/'+c.s).join(' ')])),g.melds.length);process.exit(1)}
   rounds++; turnsTot+=g.turnNo/g.players.length; g.result.winner>=0?won++:out++; if(g.result.hand)hands++;
 }

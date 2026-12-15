@@ -1,0 +1,5 @@
+tests/
+shots/
+deploy.py
+README.md
+.gitignore

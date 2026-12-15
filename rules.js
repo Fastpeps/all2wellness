@@ -4,13 +4,14 @@
   else root.Rules = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   // A card is {id, r, s}: r 1..13 (1 = ace, 11 J, 12 Q, 13 K), r 0 = joker; s 0..3, joker s = -1.
-  function makeDeck() {
+  // Hand: two decks plus two jokers (106 cards). single=true: one deck, no jokers (52 cards), for Rummy.
+  function makeDeck(single) {
     const d = []; let id = 0;
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < (single ? 1 : 2); k++) {
       for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) d.push({ id: id++, r, s });
-      d.push({ id: id++, r: 0, s: -1 });
+      if (!single) d.push({ id: id++, r: 0, s: -1 });
     }
-    return d; // 106 cards
+    return d;
   }
   const cardValue = r => (r === 1 ? 11 : r >= 10 ? 10 : r);
   function handValue(cards, jokerValue) {
